@@ -139,7 +139,45 @@ public sealed class MainWindow : Window
         //ImGui.TableSetupColumn("Status", ImGuiTableColumnFlags.WidthFixed, 100);
         ImGui.TableSetupColumn(" ", ImGuiTableColumnFlags.WidthFixed,  100);
         //ImGui.TableSetupColumn(" ", ImGuiTableColumnFlags.WidthFixed, 50);
-        ImGui.TableHeadersRow();
+        //ImGui.TableHeadersRow();
+
+        ImGui.TableNextRow(ImGuiTableRowFlags.Headers);
+        if (ImGui.TableNextColumn())
+        {
+            ImGui.TableHeader(" ");
+            if (ImGui.IsItemHovered())
+            {
+                ImGui.BeginTooltip();
+                ImGui.TextUnformatted("Sort by party, friend, name");
+                ImGui.EndTooltip();
+            }
+            if (ImGui.IsItemClicked(ImGuiMouseButton.Left))
+            {
+                plugin.Configuration.SortByAffiliation = true;
+                plugin.Configuration.Save();
+            }
+        }
+
+        if (ImGui.TableNextColumn())
+        {
+            ImGui.TableHeader("Player Name");
+            if (ImGui.IsItemHovered())
+            {
+                ImGui.BeginTooltip();
+                ImGui.TextUnformatted("Sort by name");
+                ImGui.EndTooltip();
+            }
+            if (ImGui.IsItemClicked(ImGuiMouseButton.Left))
+            {
+                plugin.Configuration.SortByAffiliation = false;
+                plugin.Configuration.Save();
+            }
+        }
+
+        if (ImGui.TableNextColumn())
+        {
+            ImGui.TableHeader(" ");
+        }
 
 
         var iconPartyMemberTexture = PluginServices.TextureProvider.GetFromGameIcon(new GameIconLookup(ICON_PARTYMEMBER));
@@ -154,12 +192,19 @@ public sealed class MainWindow : Window
             iconFriend = null;
         }
 
+        var nearbyPlayers = PlayerManager.GetNearbyPlayers();
+        var nearbyPlayersSorted = plugin.Configuration.SortByAffiliation
+            ? nearbyPlayers.OrderBy(p =>
+                {
+                    int arbitrarySorter = 9;
+                    if (PlayerManager.IsPartyMember(p)) arbitrarySorter = 0;
+                    else if (PlayerManager.IsFriend(p)) arbitrarySorter = 1;
+                    return $"{arbitrarySorter}-{p.Name.TextValue}";
+                }) // Sort players by Party, Friend, and Name
+            : nearbyPlayers.OrderBy(p => p.Name.TextValue); // Sort players by name
 
-        foreach (var obj in Plugin.ObjectTable.OrderBy(o => o.Name.TextValue))
+        foreach (var player in nearbyPlayersSorted)
         {
-            if (obj is not IPlayerCharacter player) continue;
-            if (player.GameObjectId == localPlayer.GameObjectId) continue;
-            if (obj.Name.TextValue.Length < 1) continue;
 
             var distance = Vector3.Distance(localPlayer.Position, player.Position);
             if (distance >= plugin.Configuration.ScanDistance) continue;
@@ -193,7 +238,7 @@ public sealed class MainWindow : Window
                         ImGui.BeginTooltip();
                         ImGui.TextUnformatted("Player is in your party");
                         ImGui.EndTooltip();
-                }
+                    }
                 }
                 else
                 {
