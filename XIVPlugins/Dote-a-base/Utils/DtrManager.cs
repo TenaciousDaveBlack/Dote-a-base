@@ -1,9 +1,6 @@
 ﻿using Dalamud.Game.Gui.Dtr;
-using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
-using Dalamud.Game.Text;
 using Dalamud.Game.Text.SeStringHandling;
-using FFXIVClientStructs;
 using System;
 using System.Linq;
 
