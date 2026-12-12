@@ -1,7 +1,7 @@
-using EmoteLog.Utils;
+using DoteTracker.Utils;
 using System;
 
-namespace EmoteLog.Data
+namespace DoteTracker.Data
 {
     public class EmoteEntry
     {

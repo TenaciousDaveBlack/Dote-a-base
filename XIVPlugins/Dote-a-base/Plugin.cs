@@ -1,16 +1,12 @@
 using Dalamud.Game.Command;
-using Dalamud.Game.Text;
-using Dalamud.Game.Text.SeStringHandling;
 using Dalamud.Interface.Windowing;
 using Dalamud.IoC;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
 using DoteTracker.Windows;
-using EmoteLog.Data;
-using EmoteLog.Hooks;
-using EmoteLog.Utils;
-using FFXIVClientStructs.FFXIV.Client.Graphics.Kernel;
-using static FFXIVClientStructs.FFXIV.Client.UI.Misc.BannerHelper.Delegates;
+using DoteTracker.Data;
+using DoteTracker.Hooks;
+using DoteTracker.Utils;
 
 namespace DoteTracker;
 
