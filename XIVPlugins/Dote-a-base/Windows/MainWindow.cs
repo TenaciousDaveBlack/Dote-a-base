@@ -1,5 +1,6 @@
 using Dalamud.Bindings.ImGui;
 using Dalamud.Game.ClientState.Objects.SubKinds;
+using Dalamud.Interface.Textures;
 using Dalamud.Interface.Windowing;
 using DoteTracker.Utils;
 using System.Linq;
@@ -19,6 +20,8 @@ public sealed class MainWindow : Window
     private static readonly Vector4 ColDotedThem   = new(0.20f, 0.90f, 0.20f, 1.0f); // Green
     private static readonly Vector4 ColTheyDotedMe = new(1.00f, 0.35f, 0.35f, 1.0f); // Red
     private static readonly Vector4 ColNone        = new(1.00f, 1.00f, 1.00f, 1.0f); // White
+    private static readonly Vector4 ColPartyMember = new(0.0f, 0.7f, 1.0f, 1.0f); // Blue
+    private static readonly Vector4 ColFriend      = new(1.0f, 0.5f, 0.0f, 1.0f); // Orange
 
     public MainWindow(Plugin plugin)
         : base("Dote-a-base ##DoteTrackerMain",
@@ -175,11 +178,22 @@ public sealed class MainWindow : Window
             ImGui.TableNextRow();
 
             ImGui.TableSetColumnIndex(0);
+
+            bool isPartyMember = false;
+            bool isFriend = false;
+
             if (PlayerManager.IsPartyMember(player))
             {
+                isPartyMember = true;
                 if (iconPartyMember != null)
                 {
                     ImGui.Image(iconPartyMember.Handle, new Vector2(20, 20));
+                    if (ImGui.IsItemHovered())
+                    {
+                        ImGui.BeginTooltip();
+                        ImGui.TextUnformatted("Player is in your party");
+                        ImGui.EndTooltip();
+                }
                 }
                 else
                 {
@@ -189,9 +203,16 @@ public sealed class MainWindow : Window
             }
             else if (PlayerManager.IsFriend(player))
             {
+                isFriend = true;
                 if (iconFriend != null)
                 {
                     ImGui.Image(iconFriend.Handle, new Vector2(20, 20));
+                    if (ImGui.IsItemHovered())
+                    {
+                        ImGui.BeginTooltip();
+                        ImGui.TextUnformatted("Player is on your friendlist");
+                        ImGui.EndTooltip();
+                    }
                 }
                 else
                 {
@@ -207,7 +228,12 @@ public sealed class MainWindow : Window
 
             // Name (coloured by state)
             ImGui.TableSetColumnIndex(1);
-            ImGui.PushStyleColor(ImGuiCol.Text, StateColor(state));
+            var nameColor = state switch
+            {
+                DoteState.None => isPartyMember ? ColPartyMember : isFriend ? ColFriend : ColNone,
+                _ => StateColor(state)
+            };
+            ImGui.PushStyleColor(ImGuiCol.Text, nameColor);
             ImGui.AlignTextToFramePadding();
             ImGui.TextUnformatted(player.Name.TextValue);
             ImGui.PopStyleColor();
