@@ -45,6 +45,16 @@ namespace DoteTracker.Utils
 
         private void OnFrameworkUpdate(IFramework framework)
         {
+            if (PluginServices.ClientState.IsPvP)
+            {
+                this.dtrBarEntry.Shown = false;
+                return;
+            }
+            else
+            {
+                this.dtrBarEntry.Shown = true;
+            }
+
             int missedDotesCount = this.plugin.DoteState.DoteRoster.Where(x => x.Value == DoteState.TheyDotedMe).Count();
             if (missedDotesCount == this.lastMissedDotesCount)
             {
