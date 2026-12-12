@@ -26,6 +26,9 @@ public class Configuration : IPluginConfiguration
     /// <summary>Whether to show dotes to others in the list.</summary>
     public bool ShowDotedMe { get; set; } = true;
 
+    /// <summary>Whether to show missed dotes in the list.</summary>
+    public bool ShowMissed { get; set; } = true;
+
     /// <summary>Whether to sort the list by affiliation (party/friend) or by name.</summary>
     public bool SortByAffiliation { get; set; } = true;
 

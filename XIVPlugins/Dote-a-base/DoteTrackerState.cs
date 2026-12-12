@@ -54,6 +54,9 @@ public sealed class DoteTrackerState
     /// <summary>Wipes all tracked interactions.</summary>
     public void Clear() => DoteRoster.Clear();
 
+    /// <summary>Returns a snapshot of the current dote roster.</summary>
+    public IDictionary<string, DoteState> GetRosterSnapshot() => new Dictionary<string, DoteState>(DoteRoster, DoteRoster.Comparer);
+
     // -------------------------------------------------------------------------
     // Internals
     // -------------------------------------------------------------------------
