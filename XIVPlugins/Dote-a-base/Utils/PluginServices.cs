@@ -17,6 +17,7 @@ namespace DoteTracker.Utils
         [PluginService] public static IDtrBar DtrBar { get; set; } = null!;
         [PluginService] public static IFramework Framework { get; set; } = null!;
         [PluginService] public static IPluginLog PluginLog { get; set; } = null!;
+        [PluginService] public static ITextureProvider TextureProvider { get; set; } = null!;
 
         public static void Initialize(IDalamudPluginInterface pluginInterface)
         {

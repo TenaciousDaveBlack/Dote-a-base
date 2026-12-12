@@ -11,6 +11,9 @@ public sealed class MainWindow : Window
 {
     private readonly Plugin plugin;
 
+    private const int ICON_PARTYMEMBER = 61522; // GameIcon "Party Member"
+    private const int ICON_FRIEND = 61551; // GameIcon "Friend"
+
     // Colour palette for DoteState indicators
     private static readonly Vector4 ColMutual      = new(0.30f, 0.50f, 0.90f, 1.0f); // Blue
     private static readonly Vector4 ColDotedThem   = new(0.20f, 0.90f, 0.20f, 1.0f); // Green
@@ -119,7 +122,7 @@ public sealed class MainWindow : Window
         var availY     = ImGui.GetContentRegionAvail().Y;
         var tableHeight = availY;
 
-        if (!ImGui.BeginTable("##NearbyPlayers", 2,
+        if (!ImGui.BeginTable("##NearbyPlayers", 3,
                 ImGuiTableFlags.Borders             |
                 ImGuiTableFlags.RowBg               |
                 ImGuiTableFlags.ScrollY             |
@@ -128,11 +131,26 @@ public sealed class MainWindow : Window
             return;
 
         ImGui.TableSetupScrollFreeze(0, 1);
+        ImGui.TableSetupColumn(" ", ImGuiTableColumnFlags.WidthFixed, 20);
         ImGui.TableSetupColumn("Player Name", ImGuiTableColumnFlags.WidthStretch | ImGuiTableColumnFlags.NoHide);
-        //ImGui.TableSetupColumn("Status",      ImGuiTableColumnFlags.WidthFixed, 100);
-        ImGui.TableSetupColumn(" ",           ImGuiTableColumnFlags.WidthFixed,  100);
-        //ImGui.TableSetupColumn(" ",           ImGuiTableColumnFlags.WidthFixed, 50);
+        //ImGui.TableSetupColumn("Status", ImGuiTableColumnFlags.WidthFixed, 100);
+        ImGui.TableSetupColumn(" ", ImGuiTableColumnFlags.WidthFixed,  100);
+        //ImGui.TableSetupColumn(" ", ImGuiTableColumnFlags.WidthFixed, 50);
         ImGui.TableHeadersRow();
+
+
+        var iconPartyMemberTexture = PluginServices.TextureProvider.GetFromGameIcon(new GameIconLookup(ICON_PARTYMEMBER));
+        if (false == iconPartyMemberTexture.TryGetWrap(out var iconPartyMember, out _))
+        {
+            iconPartyMember = null;
+        }
+
+        var iconFriendTexture = PluginServices.TextureProvider.GetFromGameIcon(new GameIconLookup(ICON_FRIEND));
+        if (false == iconFriendTexture.TryGetWrap(out var iconFriend, out _))
+        {
+            iconFriend = null;
+        }
+
 
         foreach (var obj in Plugin.ObjectTable.OrderBy(o => o.Name.TextValue))
         {
@@ -156,9 +174,41 @@ public sealed class MainWindow : Window
 
             ImGui.TableNextRow();
 
-            // Name (coloured by state)
             ImGui.TableSetColumnIndex(0);
+            if (PlayerManager.IsPartyMember(player))
+            {
+                if (iconPartyMember != null)
+                {
+                    ImGui.Image(iconPartyMember.Handle, new Vector2(20, 20));
+                }
+                else
+                {
+                    ImGui.AlignTextToFramePadding();
+                    ImGui.TextUnformatted("P");
+                }
+            }
+            else if (PlayerManager.IsFriend(player))
+            {
+                if (iconFriend != null)
+                {
+                    ImGui.Image(iconFriend.Handle, new Vector2(20, 20));
+                }
+                else
+                {
+                    ImGui.AlignTextToFramePadding();
+                    ImGui.TextUnformatted("F");
+                }
+            }
+            else
+            {
+                ImGui.AlignTextToFramePadding();
+                ImGui.TextUnformatted(" ");
+            }
+
+            // Name (coloured by state)
+            ImGui.TableSetColumnIndex(1);
             ImGui.PushStyleColor(ImGuiCol.Text, StateColor(state));
+            ImGui.AlignTextToFramePadding();
             ImGui.TextUnformatted(player.Name.TextValue);
             ImGui.PopStyleColor();
 
@@ -167,7 +217,7 @@ public sealed class MainWindow : Window
             //ImGui.TextUnformatted(StateLabel(state));
 
             // Target button — unique ID via GameObjectId
-            ImGui.TableSetColumnIndex(1);
+            ImGui.TableSetColumnIndex(2);
             if (ImGui.Button($" Target ##{player.GameObjectId}"))
                 Plugin.TargetManager.Target = player;
 
