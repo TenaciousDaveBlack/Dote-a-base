@@ -1,16 +1,12 @@
 using Dalamud.Game.Command;
-using Dalamud.Game.Text;
-using Dalamud.Game.Text.SeStringHandling;
 using Dalamud.Interface.Windowing;
 using Dalamud.IoC;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
 using DoteTracker.Windows;
-using EmoteLog.Data;
-using EmoteLog.Hooks;
-using EmoteLog.Utils;
-using FFXIVClientStructs.FFXIV.Client.Graphics.Kernel;
-using static FFXIVClientStructs.FFXIV.Client.UI.Misc.BannerHelper.Delegates;
+using DoteTracker.Data;
+using DoteTracker.Hooks;
+using DoteTracker.Utils;
 
 namespace DoteTracker;
 
@@ -43,6 +39,8 @@ public sealed class Plugin : IDalamudPlugin
     public EmoteReaderHooks EmoteReaderHooks { get; init; }
     public EmoteQueue EmoteQueue { get; init; }
 
+    private readonly DtrManager dtrManager;
+
     // -------------------------------------------------------------------------
     // Lifecycle
     // -------------------------------------------------------------------------
@@ -72,6 +70,8 @@ public sealed class Plugin : IDalamudPlugin
         EmoteQueue = new EmoteQueue(this);
 
         PluginLog.Information("[Dote-a-base] Plugin loaded.");
+
+        dtrManager = new DtrManager(this);
     }
 
     public void Dispose()
@@ -91,6 +91,8 @@ public sealed class Plugin : IDalamudPlugin
         EmoteReaderHooks.Dispose();
 
         PluginLog.Information("[Dote-a-base] Plugin unloaded.");
+
+        dtrManager.Dispose();
     }
 
     // -------------------------------------------------------------------------
@@ -100,6 +102,6 @@ public sealed class Plugin : IDalamudPlugin
     private void OnCommand(string command, string args) => mainWindow.Toggle();
 
     private void DrawUI()       => windowSystem.Draw();
-    private void ToggleMainUI() => mainWindow.Toggle();
+    internal void ToggleMainUI() => mainWindow.Toggle();
 
 }

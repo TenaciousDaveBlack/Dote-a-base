@@ -2,9 +2,8 @@ using Dalamud.Game.ClientState.Objects.SubKinds;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using DoteTracker;
 
-namespace EmoteLog.Data
+namespace DoteTracker.Data
 {
     public class EmoteQueue : IDisposable
     {

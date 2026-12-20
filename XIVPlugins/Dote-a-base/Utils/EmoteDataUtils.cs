@@ -1,6 +1,6 @@
 using Lumina.Excel.Sheets;
 
-namespace EmoteLog.Utils
+namespace DoteTracker.Utils
 {
     public static class EmoteDataUtils
     {

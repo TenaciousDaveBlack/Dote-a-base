@@ -2,13 +2,11 @@
 //and modified by me
 using System;
 using System.Linq;
-using Dalamud.Game;
 using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Hooking;
-using DoteTracker;
-using EmoteLog.Utils;
+using DoteTracker.Utils;
 
-namespace EmoteLog.Hooks
+namespace DoteTracker.Hooks
 {
     public class EmoteReaderHooks : IDisposable
     {

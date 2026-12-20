@@ -1,4 +1,4 @@
-namespace EmoteLog.Data
+namespace DoteTracker.Data
 {
     public class CollapsedEmoteEntry
     {

@@ -1,12 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.Text;
 using System.Text.RegularExpressions;
-using Dalamud.Game.ClientState.Objects.SubKinds;
-using Dalamud.Game.Text;
-using Dalamud.Game.Text.SeStringHandling;
-using Dalamud.Plugin.Services;
-using static FFXIVClientStructs.FFXIV.Client.Game.InstanceContent.DynamicEvent.Delegates;
 
 namespace DoteTracker;
 
@@ -59,6 +53,9 @@ public sealed class DoteTrackerState
 
     /// <summary>Wipes all tracked interactions.</summary>
     public void Clear() => DoteRoster.Clear();
+
+    /// <summary>Returns a snapshot of the current dote roster.</summary>
+    public IDictionary<string, DoteState> GetRosterSnapshot() => new Dictionary<string, DoteState>(DoteRoster, DoteRoster.Comparer);
 
     // -------------------------------------------------------------------------
     // Internals
