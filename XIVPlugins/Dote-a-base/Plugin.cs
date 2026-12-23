@@ -37,6 +37,7 @@ public sealed class Plugin : IDalamudPlugin
 
     private readonly WindowSystem windowSystem = new("DoteTracker");
     private readonly MainWindow   mainWindow;
+    private readonly SettingsWindow settingsWindow;
 
     public EmoteReaderHooks EmoteReaderHooks { get; init; }
     public EmoteQueue EmoteQueue { get; init; }
@@ -81,6 +82,9 @@ public sealed class Plugin : IDalamudPlugin
         mainWindow = new MainWindow(this);
         windowSystem.AddWindow(mainWindow);
 
+        settingsWindow = new SettingsWindow(this);
+        windowSystem.AddWindow(settingsWindow);
+
         CommandManager.AddHandler(CommandName, new CommandInfo(OnCommand)
         {
             HelpMessage = "Toggle the Dote-a-base window."
@@ -88,6 +92,7 @@ public sealed class Plugin : IDalamudPlugin
 
         PluginInterface.UiBuilder.Draw       += DrawUI;
         PluginInterface.UiBuilder.OpenMainUi += ToggleMainUI;
+        PluginInterface.UiBuilder.OpenConfigUi += ToggleConfigUI;
 
         if (Configuration.ShowUI)
             mainWindow.IsOpen = true;
@@ -107,6 +112,7 @@ public sealed class Plugin : IDalamudPlugin
 
         PluginInterface.UiBuilder.Draw       -= DrawUI;
         PluginInterface.UiBuilder.OpenMainUi -= ToggleMainUI;
+        PluginInterface.UiBuilder.OpenConfigUi -= ToggleConfigUI;
 
         windowSystem.RemoveAllWindows();
         mainWindow.Dispose();
@@ -156,5 +162,6 @@ public sealed class Plugin : IDalamudPlugin
     }
 
     internal void ToggleMainUI() => mainWindow.Toggle();
+    internal void ToggleConfigUI() => settingsWindow.Toggle();
 
 }

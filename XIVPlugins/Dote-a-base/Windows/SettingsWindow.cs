@@ -1,0 +1,78 @@
+using Dalamud.Bindings.ImGui;
+using Dalamud.Interface.Utility;
+using Dalamud.Interface.Windowing;
+using System;
+
+namespace DoteTracker.Windows;
+
+/// <summary>Small settings window. For now it only switches the visual style.</summary>
+public sealed class SettingsWindow : Window
+{
+    private readonly Plugin plugin;
+
+    private IDisposable? pushedFont;
+
+    // Combo entries, in the order of <see cref="UiStyle"/> values as listed here.
+    private static readonly (UiStyle Style, string Label)[] Styles =
+    {
+        (UiStyle.StrawberryMilk, "Strawberry Milk"),
+        (UiStyle.Default, "Use Dalamud's default (boooring!!)"),
+    };
+
+    public SettingsWindow(Plugin plugin)
+        : base("Dote-a-base Settings###DoteTrackerSettings",
+               ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.AlwaysAutoResize)
+    {
+        this.plugin = plugin;
+    }
+
+    // Only the font is handled here (the title bar is measured with it); colours and metrics come from the
+    // single style scope around WindowSystem.Draw().
+    public override void PreDraw()
+    {
+        pushedFont = plugin.StyleActive ? plugin.Font?.Push() : null;
+    }
+
+    public override void PostDraw()
+    {
+        pushedFont?.Dispose();
+        pushedFont = null;
+    }
+
+    public override void Draw()
+    {
+        var current = plugin.Configuration.Style;
+        var currentLabel = "";
+        foreach (var (style, label) in Styles)
+        {
+            if (style == current)
+            {
+                currentLabel = label;
+            }
+        }
+
+        ImGui.AlignTextToFramePadding();
+        ImGui.TextUnformatted("Style");
+        ImGui.SameLine();
+        ImGui.SetNextItemWidth(280 * ImGuiHelpers.GlobalScale);
+        if (ImGui.BeginCombo("##Style", currentLabel))
+        {
+            foreach (var (style, label) in Styles)
+            {
+                var selected = style == current;
+                if (ImGui.Selectable(label, selected))
+                {
+                    plugin.Configuration.Style = style;
+                    plugin.Configuration.Save();
+                }
+
+                if (selected)
+                {
+                    ImGui.SetItemDefaultFocus();
+                }
+            }
+
+            ImGui.EndCombo();
+        }
+    }
+}
