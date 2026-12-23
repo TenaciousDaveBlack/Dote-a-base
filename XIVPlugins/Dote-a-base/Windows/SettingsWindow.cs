@@ -95,5 +95,19 @@ public sealed class SettingsWindow : Window
         {
             ImGui.EndDisabled();
         }
+
+        ImGui.Spacing();
+        var versionText = $"Dote-a-base version {Version}";
+        var spare = ImGui.GetContentRegionAvail().X - ImGui.CalcTextSize(versionText).X;
+        if (spare > 0f)
+        {
+            ImGui.SetCursorPosX(ImGui.GetCursorPosX() + (spare / 2f));
+        }
+
+        ImGui.TextDisabled(versionText);
     }
+
+    // Read once: it comes from the assembly, which is stamped from <Version> in the project file.
+    private static readonly string Version =
+        typeof(SettingsWindow).Assembly.GetName().Version?.ToString() ?? "unknown";
 }
