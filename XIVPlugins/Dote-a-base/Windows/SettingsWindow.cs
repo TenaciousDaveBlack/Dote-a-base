@@ -74,5 +74,24 @@ public sealed class SettingsWindow : Window
 
             ImGui.EndCombo();
         }
+
+        // The font belongs to the Strawberry Milk style, so the option is greyed out for the Default style.
+        var useFont = plugin.Configuration.UseCustomFont;
+        var fontApplies = current == UiStyle.StrawberryMilk;
+        if (!fontApplies)
+        {
+            ImGui.BeginDisabled();
+        }
+
+        if (ImGui.Checkbox("Use custom font", ref useFont))
+        {
+            plugin.Configuration.UseCustomFont = useFont;
+            plugin.Configuration.Save();
+        }
+
+        if (!fontApplies)
+        {
+            ImGui.EndDisabled();
+        }
     }
 }

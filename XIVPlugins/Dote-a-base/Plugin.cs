@@ -44,8 +44,40 @@ public sealed class Plugin : IDalamudPlugin
 
     private readonly DtrManager dtrManager;
 
-    /// <summary>The Strawberry Milk font, or null if it could not be created. Windows push it themselves.</summary>
-    internal StrawberryMilkFont? Font { get; }
+    private StrawberryMilkFont? font;
+    private bool fontFailed;
+
+    /// <summary>
+    /// The Strawberry Milk font, or null when the "Use custom font" setting is off or the font could not be
+    /// created (the windows then keep Dalamud's font). Created on first use, so nothing is loaded while the
+    /// setting is off. Windows push it themselves.
+    /// </summary>
+    internal StrawberryMilkFont? Font
+    {
+        get
+        {
+            if (!Configuration.UseCustomFont)
+            {
+                return null;
+            }
+
+            if (font == null && !fontFailed)
+            {
+                try
+                {
+                    font = new StrawberryMilkFont();
+                }
+                catch (Exception ex)
+                {
+                    // Not fatal, and not retried every frame.
+                    fontFailed = true;
+                    PluginLog.Warning(ex, "[Dote-a-base] Could not create the Strawberry Milk font.");
+                }
+            }
+
+            return font;
+        }
+    }
 
     /// <summary>
     /// Whether the Strawberry Milk scope is pushed for the current frame. Windows must use this, not the
@@ -64,16 +96,6 @@ public sealed class Plugin : IDalamudPlugin
         PluginServices.Initialize(PluginInterface);
 
         EmoteReaderHooks = new EmoteReaderHooks();
-
-        try
-        {
-            Font = new StrawberryMilkFont();
-        }
-        catch (Exception ex)
-        {
-            // Not fatal: the windows simply keep Dalamud's font.
-            PluginLog.Warning(ex, "[Dote-a-base] Could not create the Strawberry Milk font.");
-        }
 
         var uncovered = StrawberryMilkTheme.UncoveredSlots();
         if (uncovered.Length > 0)
@@ -116,7 +138,7 @@ public sealed class Plugin : IDalamudPlugin
 
         windowSystem.RemoveAllWindows();
         mainWindow.Dispose();
-        Font?.Dispose();
+        font?.Dispose();
 
         CommandManager.RemoveHandler(CommandName);
         

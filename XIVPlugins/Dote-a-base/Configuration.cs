@@ -21,6 +21,9 @@ public class Configuration : IPluginConfiguration
 
     public int LogSize { get; set; } = 100;
 
+    /// <summary>Whether the Strawberry Milk style uses its own rounded font. Has no effect with the Default style.</summary>
+    public bool UseCustomFont { get; set; } = true;
+
     /// <summary>Whether the main window was open when the plugin was last unloaded.</summary>
     public bool ShowUI { get; set; } = false;
 
