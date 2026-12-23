@@ -1,5 +1,6 @@
 using Dalamud.Bindings.ImGui;
 using Dalamud.Game.ClientState.Objects.SubKinds;
+using Dalamud.Interface;
 using Dalamud.Interface.Textures;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Windowing;
@@ -45,6 +46,13 @@ public sealed class MainWindow : Window
             MinimumSize = new Vector2(425, 260),
             MaximumSize = new Vector2(float.MaxValue, float.MaxValue)
         };
+
+        TitleBarButtons.Add(new TitleBarButton
+        {
+            Icon = FontAwesomeIcon.Cog,
+            Click = _ => plugin.ToggleConfigUI(),
+            ShowTooltip = () => ImGui.SetTooltip("Open Settings"),
+        });
     }
 
     public void Dispose() { }
