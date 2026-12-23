@@ -6,7 +6,9 @@ using Dalamud.Plugin.Services;
 using DoteTracker.Windows;
 using DoteTracker.Data;
 using DoteTracker.Hooks;
+using DoteTracker.Theme;
 using DoteTracker.Utils;
+using System;
 
 namespace DoteTracker;
 
@@ -41,6 +43,9 @@ public sealed class Plugin : IDalamudPlugin
 
     private readonly DtrManager dtrManager;
 
+    /// <summary>The Strawberry Milk font, or null if it could not be created. Windows push it themselves.</summary>
+    internal StrawberryMilkFont? Font { get; }
+
     // -------------------------------------------------------------------------
     // Lifecycle
     // -------------------------------------------------------------------------
@@ -52,6 +57,20 @@ public sealed class Plugin : IDalamudPlugin
         PluginServices.Initialize(PluginInterface);
 
         EmoteReaderHooks = new EmoteReaderHooks();
+
+        try
+        {
+            Font = new StrawberryMilkFont();
+        }
+        catch (Exception ex)
+        {
+            // Not fatal: the windows simply keep Dalamud's font.
+            PluginLog.Warning(ex, "[Dote-a-base] Could not create the Strawberry Milk font.");
+        }
+
+        var uncovered = StrawberryMilkTheme.UncoveredSlots();
+        if (uncovered.Length > 0)
+            PluginLog.Warning("[Dote-a-base] Strawberry Milk does not cover these ImGui colour slots: {Slots}", string.Join(", ", uncovered));
 
         mainWindow = new MainWindow(this);
         windowSystem.AddWindow(mainWindow);
@@ -85,6 +104,7 @@ public sealed class Plugin : IDalamudPlugin
 
         windowSystem.RemoveAllWindows();
         mainWindow.Dispose();
+        Font?.Dispose();
 
         CommandManager.RemoveHandler(CommandName);
         
@@ -101,7 +121,33 @@ public sealed class Plugin : IDalamudPlugin
 
     private void OnCommand(string command, string args) => mainWindow.Toggle();
 
-    private void DrawUI()       => windowSystem.Draw();
+    private void DrawUI()
+    {
+        // Read the setting once: the same value decides the push and the pop, even if it changes mid-frame.
+        var styled = Configuration.Style == UiStyle.StrawberryMilk;
+        if (styled)
+        {
+            StrawberryMilkTheme.Push();
+        }
+
+        try
+        {
+            windowSystem.Draw();
+        }
+        catch (Exception ex)
+        {
+            // No Pop on the failure path: after an exception the style stack is in an unknown state,
+            // and popping the expected count could crash the client. Log and let Dalamud deal with it.
+            PluginLog.Error(ex, "[Dote-a-base] Drawing failed ({State}); style scope left as is.", StrawberryMilkTheme.Describe());
+            throw;
+        }
+
+        if (styled)
+        {
+            StrawberryMilkTheme.Pop();
+        }
+    }
+
     internal void ToggleMainUI() => mainWindow.Toggle();
 
 }
