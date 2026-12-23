@@ -2,9 +2,22 @@ using Dalamud.Configuration;
 
 namespace DoteTracker;
 
+/// <summary>Visual style of the plugin's own windows.</summary>
+public enum UiStyle
+{
+    /// <summary>Whatever style Dalamud (and the player's theme) provides.</summary>
+    Default = 0,
+
+    /// <summary>"Strawberry Milk": the plugin's own fixed kawaii style.</summary>
+    StrawberryMilk = 1,
+}
+
 public class Configuration : IPluginConfiguration
 {
     public int Version { get; set; } = 0;
+
+    /// <summary>Visual style of the plugin windows. Defaults to Strawberry Milk, also for existing configs.</summary>
+    public UiStyle Style { get; set; } = UiStyle.StrawberryMilk;
 
     public int LogSize { get; set; } = 100;
 
