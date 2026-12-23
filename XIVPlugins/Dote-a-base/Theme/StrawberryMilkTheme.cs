@@ -1,6 +1,7 @@
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility;
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Numerics;
@@ -287,10 +288,12 @@ public static class StrawberryMilkTheme
             var inner = origin + new Vector2(-side * 25 * k, 8 * k);
             var outer = origin + new Vector2(side * 25 * k, 8 * k);
             var tip = origin + new Vector2(side * 9 * k, -25 * k);
-            dl.PathLineTo(inner);
-            dl.PathBezierCubicCurveTo(inner + new Vector2(side * 4 * k, -18 * k), tip + new Vector2(-side * 9 * k, -1 * k), tip, 14);
-            dl.PathBezierCubicCurveTo(tip + new Vector2(side * 9 * k, 1 * k), outer + new Vector2(side * 1 * k, -16 * k), outer, 14);
-            dl.PathFillConvex(U32(colour));
+            var steps = CurveSteps(50 * k);
+            shape.Clear();
+            shape.Add(inner);
+            AddBezier(shape, inner, inner + new Vector2(side * 4 * k, -18 * k), tip + new Vector2(-side * 9 * k, -1 * k), tip, steps);
+            AddBezier(shape, tip, tip + new Vector2(side * 9 * k, 1 * k), outer + new Vector2(side * 1 * k, -16 * k), outer, steps);
+            FillConvex(dl, shape, colour);
         }
     }
 
@@ -552,23 +555,75 @@ public static class StrawberryMilkTheme
     public static void Heart(ImDrawListPtr dl, Vector2 centre, float width, Vector4 colour)
     {
         const float a = 0.23f, r = 0.27f, cy = -0.15f, tip = 0.46f, from = -2.5903f, to = 0.789f;
-        const int steps = 14;
+        var steps = CurveSteps(width * r * (to - from));
         foreach (var side in new[] { 1f, -1f })
         {
             // Both halves overlap the centre line slightly to hide the seam.
             var seam = -0.02f;
-            dl.PathLineTo(At(0, tip));
-            dl.PathLineTo(At(seam, cy - 0.1414f));
+            shape.Clear();
+            shape.Add(At(0, tip));
+            shape.Add(At(seam, cy - 0.1414f));
             for (var i = 0; i <= steps; i++)
             {
                 var angle = from + ((to - from) * i / steps);
-                dl.PathLineTo(At(a + (r * MathF.Cos(angle)), cy + (r * MathF.Sin(angle))));
+                shape.Add(At(a + (r * MathF.Cos(angle)), cy + (r * MathF.Sin(angle))));
             }
 
-            dl.PathFillConvex(U32(colour));
+            FillConvex(dl, shape, colour);
 
             Vector2 At(float x, float y) => centre + (new Vector2(x * side, y) * width);
         }
+    }
+
+    // Reused by every shape; ImGui drawing only happens on the UI thread.
+    private static readonly List<Vector2> shape = new(80);
+
+    /// <summary>Number of line segments for a curve of the given length in pixels: about one per 2px, within 14..64.</summary>
+    private static int CurveSteps(float lengthPx) => Math.Clamp((int)MathF.Ceiling(lengthPx / 2f), 14, 64);
+
+    /// <summary>Appends a cubic Bezier curve to <paramref name="into"/>, excluding its start point.</summary>
+    private static void AddBezier(List<Vector2> into, Vector2 p0, Vector2 p1, Vector2 p2, Vector2 p3, int steps)
+    {
+        for (var i = 1; i <= steps; i++)
+        {
+            var t = (float)i / steps;
+            var u = 1f - t;
+            into.Add((u * u * u * p0) + (3 * u * u * t * p1) + (3 * u * t * t * p2) + (t * t * t * p3));
+        }
+    }
+
+    /// <summary>
+    /// Fills a convex polygon. ImGui's anti-aliasing fringe only works when the points run clockwise on screen;
+    /// a counter-clockwise shape gets an "inward" fringe and a rough, jagged edge. Mirrored shapes (the left half
+    /// of a heart, the left ear) come out counter-clockwise, so the order is fixed here, never at the call sites.
+    /// </summary>
+    private static void FillConvex(ImDrawListPtr dl, List<Vector2> points, Vector4 colour)
+    {
+        // Shoelace sum: positive means clockwise in screen coordinates (y down).
+        var area = 0f;
+        for (var i = 0; i < points.Count; i++)
+        {
+            var p = points[i];
+            var q = points[(i + 1) % points.Count];
+            area += (p.X * q.Y) - (q.X * p.Y);
+        }
+
+        if (area >= 0f)
+        {
+            for (var i = 0; i < points.Count; i++)
+            {
+                dl.PathLineTo(points[i]);
+            }
+        }
+        else
+        {
+            for (var i = points.Count - 1; i >= 0; i--)
+            {
+                dl.PathLineTo(points[i]);
+            }
+        }
+
+        dl.PathFillConvex(U32(colour));
     }
 
     private static Vector4 Clear => Vector4.Zero;
