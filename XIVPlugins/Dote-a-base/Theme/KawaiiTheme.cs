@@ -127,6 +127,8 @@ public static class KawaiiTheme
         (ImGuiCol.TableRowBgAlt, p.Cream),
 
         (ImGuiCol.TextSelectedBg, p.Gingham with { W = 0.6f }),
+        (ImGuiCol.DockingPreview, p.Raspberry with { W = 0.7f }),
+        (ImGuiCol.DockingEmptyBg, p.Milk),
         (ImGuiCol.DragDropTarget, p.Raspberry),
         (ImGuiCol.NavHighlight, p.Raspberry),
         (ImGuiCol.NavWindowingHighlight, p.Raspberry with { W = 0.7f }),
