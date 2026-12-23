@@ -44,7 +44,7 @@ public sealed class Plugin : IDalamudPlugin
 
     private readonly DtrManager dtrManager;
 
-    private StrawberryMilkFont? font;
+    private KawaiiFont? font;
     private bool fontFailed;
 
     /// <summary>
@@ -52,7 +52,7 @@ public sealed class Plugin : IDalamudPlugin
     /// created (the windows then keep Dalamud's font). Created on first use, so nothing is loaded while the
     /// setting is off. Windows push it themselves.
     /// </summary>
-    internal StrawberryMilkFont? Font
+    internal KawaiiFont? Font
     {
         get
         {
@@ -65,7 +65,7 @@ public sealed class Plugin : IDalamudPlugin
             {
                 try
                 {
-                    font = new StrawberryMilkFont();
+                    font = new KawaiiFont();
                 }
                 catch (Exception ex)
                 {
@@ -97,7 +97,7 @@ public sealed class Plugin : IDalamudPlugin
 
         EmoteReaderHooks = new EmoteReaderHooks();
 
-        var uncovered = StrawberryMilkTheme.UncoveredSlots();
+        var uncovered = KawaiiTheme.UncoveredSlots();
         if (uncovered.Length > 0)
             PluginLog.Warning("[Dote-a-base] Strawberry Milk does not cover these ImGui colour slots: {Slots}", string.Join(", ", uncovered));
 
@@ -162,7 +162,7 @@ public sealed class Plugin : IDalamudPlugin
         StyleActive = styled;
         if (styled)
         {
-            StrawberryMilkTheme.Push();
+            KawaiiTheme.Push(KawaiiPalette.StrawberryMilk);
         }
 
         try
@@ -173,13 +173,13 @@ public sealed class Plugin : IDalamudPlugin
         {
             // No Pop on the failure path: after an exception the style stack is in an unknown state,
             // and popping the expected count could crash the client. Log and let Dalamud deal with it.
-            PluginLog.Error(ex, "[Dote-a-base] Drawing failed ({State}); style scope left as is.", StrawberryMilkTheme.Describe());
+            PluginLog.Error(ex, "[Dote-a-base] Drawing failed ({State}); style scope left as is.", KawaiiTheme.Describe());
             throw;
         }
 
         if (styled)
         {
-            StrawberryMilkTheme.Pop();
+            KawaiiTheme.Pop();
         }
     }
 

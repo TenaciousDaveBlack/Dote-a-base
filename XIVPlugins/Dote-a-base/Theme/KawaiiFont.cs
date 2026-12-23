@@ -10,14 +10,14 @@ namespace DoteTracker.Theme;
 /// Loads the rounded font shipped with the plugin. Characters it lacks come from Dalamud's
 /// own font, and if loading fails the window simply keeps the user's default font.
 /// </summary>
-public sealed class StrawberryMilkFont : IDisposable
+public sealed class KawaiiFont : IDisposable
 {
     /// <summary>The font is drawn this much larger than Dalamud's default font size: its glyphs are small.</summary>
     public const float SizeFactor = 1.1f;
 
     private readonly IFontHandle handle;
 
-    public StrawberryMilkFont()
+    public KawaiiFont()
     {
         var path = Path.Combine(PluginServices.PluginInterface.AssemblyLocation.DirectoryName!, "Assets", "MPLUSRounded1c-Bold-subset.ttf");
         handle = PluginServices.PluginInterface.UiBuilder.FontAtlas.NewDelegateFontHandle(e => e.OnPreBuild(tk =>

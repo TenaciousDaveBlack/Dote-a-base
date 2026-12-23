@@ -20,7 +20,7 @@ public sealed class MainWindow : Window
     private const int ICON_FRIEND = 61551; // GameIcon "Friend"
 
     // Colour palette for DoteState indicators, used by the "Default" (Dalamud) style only.
-    // Strawberry Milk has its own palette in StrawberryMilkTheme.
+    // Strawberry Milk has its own palette in KawaiiTheme.
     private static readonly Vector4 ColMutual      = new(0.30f, 0.50f, 0.90f, 1.0f); // Blue
     private static readonly Vector4 ColDotedThem   = new(0.20f, 0.90f, 0.20f, 1.0f); // Green
     private static readonly Vector4 ColTheyDotedMe = new(1.00f, 0.35f, 0.35f, 1.0f); // Red
@@ -82,8 +82,8 @@ public sealed class MainWindow : Window
         var tableTop = 0f;
         if (Styled)
         {
-            StrawberryMilkTheme.DrawEars(Scale);
-            tableTop = StrawberryMilkTheme.DrawControlPanel(Scale);
+            KawaiiTheme.DrawEars(Scale);
+            tableTop = KawaiiTheme.DrawControlPanel(Scale);
         }
 
         DrawTopBar();
@@ -115,12 +115,12 @@ public sealed class MainWindow : Window
         {
             const string rangeLabel = "Scan Range";
 
-            if (StrawberryMilkTheme.SoftButton("Reset List", Scale))
+            if (KawaiiTheme.SoftButton("Reset List", Scale))
                 plugin.DoteState.Clear();
 
             ImGui.SameLine();
             var width = ImGui.GetContentRegionAvail().X - ImGui.CalcTextSize(rangeLabel).X - ImGui.GetStyle().ItemSpacing.X;
-            changed = StrawberryMilkTheme.HeartSlider("##ScanRange", ref dist, 5.0f, 100.0f, "%.0f yalms", width, Scale);
+            changed = KawaiiTheme.HeartSlider("##ScanRange", ref dist, 5.0f, 100.0f, "%.0f yalms", width, Scale);
 
             ImGui.SameLine();
             ImGui.AlignTextToFramePadding();
@@ -158,37 +158,37 @@ public sealed class MainWindow : Window
     private void DrawLegendStyled()
     {
         var config = plugin.Configuration;
-        var filters = new (string Label, StrawberryMilkTheme.Badge Badge, Vector4 Colour, bool On, Action<bool> Set)[]
+        var filters = new (string Label, KawaiiTheme.Badge Badge, Vector4 Colour, bool On, Action<bool> Set)[]
         {
-            ("Mutual",   StrawberryMilkTheme.Badge.FullHeart,   StrawberryMilkTheme.Mutual,  config.ShowMutual,    v => config.ShowMutual = v),
-            ("I Doted",  StrawberryMilkTheme.Badge.ArrowOut,    StrawberryMilkTheme.IDoted,  config.ShowDotedThem, v => config.ShowDotedThem = v),
-            ("Doted me", StrawberryMilkTheme.Badge.ArrowIn,     StrawberryMilkTheme.DotedMe, config.ShowDotedMe,   v => config.ShowDotedMe = v),
-            ("None",     StrawberryMilkTheme.Badge.HollowHeart, StrawberryMilkTheme.None,    config.ShowNone,      v => config.ShowNone = v),
-            ("Missed",   StrawberryMilkTheme.Badge.BrokenHeart, StrawberryMilkTheme.Missed,  config.ShowMissed,    v => config.ShowMissed = v),
+            ("Mutual",   KawaiiTheme.Badge.FullHeart,   KawaiiTheme.Mutual,  config.ShowMutual,    v => config.ShowMutual = v),
+            ("I Doted",  KawaiiTheme.Badge.ArrowOut,    KawaiiTheme.IDoted,  config.ShowDotedThem, v => config.ShowDotedThem = v),
+            ("Doted me", KawaiiTheme.Badge.ArrowIn,     KawaiiTheme.DotedMe, config.ShowDotedMe,   v => config.ShowDotedMe = v),
+            ("None",     KawaiiTheme.Badge.HollowHeart, KawaiiTheme.None,    config.ShowNone,      v => config.ShowNone = v),
+            ("Missed",   KawaiiTheme.Badge.BrokenHeart, KawaiiTheme.Missed,  config.ShowMissed,    v => config.ShowMissed = v),
         };
 
         // A plain strip keeps the coloured labels off the gingham, where they would lose contrast.
         var from = ImGui.GetCursorScreenPos();
         var strip = new Vector2(ImGui.GetContentRegionAvail().X, ImGui.GetFrameHeight() + (4 * Scale));
         var dl = ImGui.GetWindowDrawList();
-        dl.AddRectFilled(from, from + strip, ImGui.GetColorU32(StrawberryMilkTheme.Milk), strip.Y / 2);
-        dl.AddRect(from, from + strip, ImGui.GetColorU32(StrawberryMilkTheme.Raspberry), strip.Y / 2, ImDrawFlags.None, 1.5f * Scale);
+        dl.AddRectFilled(from, from + strip, ImGui.GetColorU32(KawaiiTheme.Milk), strip.Y / 2);
+        dl.AddRect(from, from + strip, ImGui.GetColorU32(KawaiiTheme.Raspberry), strip.Y / 2, ImDrawFlags.None, 1.5f * Scale);
 
         var inset = 7 * Scale;
-        var used = filters.Sum(f => StrawberryMilkTheme.FilterWidth(f.Label, Scale));
+        var used = filters.Sum(f => KawaiiTheme.FilterWidth(f.Label, Scale));
         var gap = MathF.Min(28 * Scale, (strip.X - (inset * 2) - used) / (filters.Length - 1));
         var x = from.X + inset;
         foreach (var filter in filters)
         {
             ImGui.SetCursorScreenPos(new Vector2(MathF.Round(x), from.Y + (2 * Scale)));
             var on = filter.On;
-            if (StrawberryMilkTheme.FilterToggle(filter.Label, filter.Badge, filter.Colour, ref on, Scale))
+            if (KawaiiTheme.FilterToggle(filter.Label, filter.Badge, filter.Colour, ref on, Scale))
             {
                 filter.Set(on);
                 config.Save();
             }
 
-            x += StrawberryMilkTheme.FilterWidth(filter.Label, Scale) + gap;
+            x += KawaiiTheme.FilterWidth(filter.Label, Scale) + gap;
         }
     }
 
@@ -350,7 +350,7 @@ public sealed class MainWindow : Window
             ImGui.TableNextRow();
             if (styled)
             {
-                ImGui.TableSetBgColor(ImGuiTableBgTarget.RowBg0, ImGui.GetColorU32(StrawberryMilkTheme.StateTint(state)));
+                ImGui.TableSetBgColor(ImGuiTableBgTarget.RowBg0, ImGui.GetColorU32(KawaiiTheme.StateTint(state)));
             }
 
             rowsDrawn++;
@@ -375,7 +375,7 @@ public sealed class MainWindow : Window
                 }
                 else if (styled)
                 {
-                    StrawberryMilkTheme.LetterBadge("P", StrawberryMilkTheme.Party, "Player is in your party", Scale);
+                    KawaiiTheme.LetterBadge("P", KawaiiTheme.Party, "Player is in your party", Scale);
                 }
                 else
                 {
@@ -398,7 +398,7 @@ public sealed class MainWindow : Window
                 }
                 else if (styled)
                 {
-                    StrawberryMilkTheme.LetterBadge("F", StrawberryMilkTheme.Friend, "Player is on your friendlist", Scale);
+                    KawaiiTheme.LetterBadge("F", KawaiiTheme.Friend, "Player is on your friendlist", Scale);
                 }
                 else
                 {
@@ -418,9 +418,9 @@ public sealed class MainWindow : Window
             if (styled)
             {
                 nameColor = state == DoteState.None
-                    ? (isPartyMember ? StrawberryMilkTheme.Party : isFriend ? StrawberryMilkTheme.Friend : StrawberryMilkTheme.None)
-                    : StrawberryMilkTheme.StateColour(state);
-                StrawberryMilkTheme.BadgeItem(StrawberryMilkTheme.StateBadge(state), StrawberryMilkTheme.StateColour(state), StateLabel(state), Scale);
+                    ? (isPartyMember ? KawaiiTheme.Party : isFriend ? KawaiiTheme.Friend : KawaiiTheme.None)
+                    : KawaiiTheme.StateColour(state);
+                KawaiiTheme.BadgeItem(KawaiiTheme.StateBadge(state), KawaiiTheme.StateColour(state), StateLabel(state), Scale);
                 ImGui.SameLine();
             }
             else
@@ -438,14 +438,14 @@ public sealed class MainWindow : Window
             // Target button — unique ID via GameObjectId
             ImGui.TableSetColumnIndex(2);
             var targetClicked = styled
-                ? StrawberryMilkTheme.SoftButton($"Target##{player.GameObjectId}", Scale)
+                ? KawaiiTheme.SoftButton($"Target##{player.GameObjectId}", Scale)
                 : ImGui.Button($" Target ##{player.GameObjectId}");
             if (targetClicked)
                 Plugin.TargetManager.Target = player;
 
             ImGui.SameLine();
             var doteClicked = styled
-                ? StrawberryMilkTheme.DoteButton($"{player.GameObjectId}", state is DoteState.DotedThem or DoteState.Mutual, Scale)
+                ? KawaiiTheme.DoteButton($"{player.GameObjectId}", state is DoteState.DotedThem or DoteState.Mutual, Scale)
                 : ImGui.Button($" ♥ ##{player.GameObjectId}");
             if (doteClicked)
             {
@@ -468,7 +468,7 @@ public sealed class MainWindow : Window
                 ImGui.TableNextRow();
                 if (styled)
                 {
-                    ImGui.TableSetBgColor(ImGuiTableBgTarget.RowBg0, ImGui.GetColorU32(StrawberryMilkTheme.MissedTint));
+                    ImGui.TableSetBgColor(ImGuiTableBgTarget.RowBg0, ImGui.GetColorU32(KawaiiTheme.MissedTint));
                 }
 
                 rowsDrawn++;
@@ -480,11 +480,11 @@ public sealed class MainWindow : Window
                 ImGui.TableSetColumnIndex(1);
                 if (styled)
                 {
-                    StrawberryMilkTheme.BadgeItem(StrawberryMilkTheme.Badge.BrokenHeart, StrawberryMilkTheme.Missed, "Missed", Scale);
+                    KawaiiTheme.BadgeItem(KawaiiTheme.Badge.BrokenHeart, KawaiiTheme.Missed, "Missed", Scale);
                     ImGui.SameLine();
                 }
 
-                ImGui.PushStyleColor(ImGuiCol.Text, styled ? StrawberryMilkTheme.Missed : ColMissed);
+                ImGui.PushStyleColor(ImGuiCol.Text, styled ? KawaiiTheme.Missed : ColMissed);
                 ImGui.AlignTextToFramePadding();
                 ImGui.TextUnformatted(remaining.Key);
                 ImGui.PopStyleColor();
@@ -496,7 +496,7 @@ public sealed class MainWindow : Window
 
         if (styled && rowsDrawn == 0)
         {
-            StrawberryMilkTheme.DrawEmptyState(tableMin + new Vector2(0, ImGui.GetTextLineHeight() + (ImGui.GetStyle().CellPadding.Y * 2)), tableMax, Scale);
+            KawaiiTheme.DrawEmptyState(tableMin + new Vector2(0, ImGui.GetTextLineHeight() + (ImGui.GetStyle().CellPadding.Y * 2)), tableMax, Scale);
         }
 
         ImGui.EndTable();

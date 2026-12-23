@@ -9,118 +9,129 @@ using System.Numerics;
 namespace DoteTracker.Theme;
 
 /// <summary>
-/// "Strawberry Milk": palette, window style and hand-drawn widgets for Dote-a-base.
+/// The kawaii styles: window style (colours come from a <see cref="KawaiiPalette"/>) and hand-drawn widgets for Dote-a-base.
 /// Pushed as one scope around the plugin's WindowSystem.Draw(); the user's Dalamud style is left alone.
 /// </summary>
-public static class StrawberryMilkTheme
+public static class KawaiiTheme
 {
     // -------------------------------------------------------------------------
-    // Palette. The comments double as usage notes in the design spec.
+    // Palette (see KawaiiPalette): colour roles as read-through properties
     // -------------------------------------------------------------------------
 
-    // Grounds
-    public static readonly Vector4 Milk          = Hex("#FFF5F9"); // Window background, buttons, slider track, legend strip.
-    public static readonly Vector4 Cream         = Hex("#FFFBFD"); // Table background and rows with no dotes yet.
-    public static readonly Vector4 Sherbet       = Hex("#FFD9E8"); // Control panel base, under the gingham.
-    public static readonly Vector4 Gingham       = Hex("#FFC6DC"); // Gingham stripes on the control panel.
-    public static readonly Vector4 GinghamCross  = Hex("#FFB3D0"); // Where gingham stripes cross. Also the table header and slider fill.
-    public static readonly Vector4 Bubblegum     = Hex("#FF8FBC"); // Title bar and window ears.
-    // Ink and edges
-    public static readonly Vector4 Plum          = Hex("#4A1F35"); // All neutral text, on every ground.
-    public static readonly Vector4 Mauve         = Hex("#7D4A62"); // Text and edges of switched-off filters, helper text.
-    public static readonly Vector4 Raspberry     = Hex("#D11F68"); // Window frame, control borders, focus ring, primary dote button.
-    public static readonly Vector4 RaspberryDeep = Hex("#A81450"); // Hovered or pressed primary button, and the lip under it.
-    public static readonly Vector4 HeartGrab     = Hex("#FF6FA6"); // Heart on the slider, outlined in milk so the value text stays readable over it.
-    public static readonly Vector4 Lace          = Hex("#F5B5CE"); // Decorative table lines and lace dots only. Never a control edge.
-    public static readonly Vector4 OnRaspberry   = Hex("#FFFFFF"); // Hearts and symbols on raspberry and state badges.
-    // Dote states: badge fill and name text
-    public static readonly Vector4 Mutual        = Hex("#6A35C9"); // Mutual: grape. Badge symbol: full heart.
-    public static readonly Vector4 IDoted        = Hex("#0A6E4E"); // I doted: melon-rind green. Badge symbol: arrow going out.
-    public static readonly Vector4 DotedMe       = Hex("#C4124F"); // Doted me: strawberry. Badge symbol: arrow coming in.
-    public static readonly Vector4 None          = Hex("#5E4552"); // None: cocoa. Badge symbol: hollow heart.
-    public static readonly Vector4 Missed        = Hex("#85506A"); // Missed: dusty rose. Badge symbol: broken heart.
-    // Row tints, one per state
-    public static readonly Vector4 MutualTint    = Hex("#EBDFFF"); // Row tint for mutual dotes.
-    public static readonly Vector4 IDotedTint    = Hex("#D9F6E8"); // Row tint for people I doted.
-    public static readonly Vector4 DotedMeTint   = Hex("#FFDDE7"); // Row tint for people still waiting for a dote back.
-    public static readonly Vector4 MissedTint    = Hex("#F4E8EE"); // Row tint for people who doted me and left.
-    // Affiliation
-    public static readonly Vector4 Party         = Hex("#00618F"); // Party member name and badge, while they have no dote state.
-    public static readonly Vector4 Friend        = Hex("#9A4300"); // Friend name and badge, while they have no dote state.
+    // The palette of the style being drawn this frame; set by Push(). Everything below reads from it.
+    private static KawaiiPalette current = KawaiiPalette.StrawberryMilk;
 
-    // -------------------------------------------------------------------------
-    // Window style
+    /// <summary>The palette of the style currently pushed (or, outside a frame, the last one pushed).</summary>
+    public static KawaiiPalette Palette => current;
+
+    public static Vector4 Milk           => current.Milk;
+    public static Vector4 Cream          => current.Cream;
+    public static Vector4 Sherbet        => current.Sherbet;
+    public static Vector4 Gingham        => current.Gingham;
+    public static Vector4 GinghamCross   => current.GinghamCross;
+    public static Vector4 Bubblegum      => current.Bubblegum;
+    public static Vector4 Plum           => current.Plum;
+    public static Vector4 Mauve          => current.Mauve;
+    public static Vector4 Raspberry      => current.Raspberry;
+    public static Vector4 RaspberryDeep  => current.RaspberryDeep;
+    public static Vector4 HeartGrab      => current.HeartGrab;
+    public static Vector4 Lace           => current.Lace;
+    public static Vector4 OnRaspberry    => current.OnRaspberry;
+    public static Vector4 Mutual         => current.Mutual;
+    public static Vector4 IDoted         => current.IDoted;
+    public static Vector4 DotedMe        => current.DotedMe;
+    public static Vector4 None           => current.None;
+    public static Vector4 Missed         => current.Missed;
+    public static Vector4 MutualTint     => current.MutualTint;
+    public static Vector4 IDotedTint     => current.IDotedTint;
+    public static Vector4 DotedMeTint    => current.DotedMeTint;
+    public static Vector4 MissedTint     => current.MissedTint;
+    public static Vector4 Party          => current.Party;
+    public static Vector4 Friend         => current.Friend;
     // -------------------------------------------------------------------------
 
     // Every ImGuiCol slot is listed on purpose, including those the plugin does not use yet: a slot left out
     // would take the player's Dalamud theme the moment a widget using it is added.
-    private static readonly (ImGuiCol Slot, Vector4 Colour)[] Colours =
-    {
-        (ImGuiCol.Text, Plum),
-        (ImGuiCol.TextDisabled, Mauve),
-        (ImGuiCol.WindowBg, Milk),
-        (ImGuiCol.ChildBg, Cream),
-        (ImGuiCol.PopupBg, Cream),
+    private static readonly Dictionary<KawaiiPalette, (ImGuiCol Slot, Vector4 Colour)[]> ColourTables = new();
 
-        (ImGuiCol.Border, Raspberry),
+    private static (ImGuiCol Slot, Vector4 Colour)[] ColoursOf(KawaiiPalette palette)
+    {
+        if (!ColourTables.TryGetValue(palette, out var table))
+        {
+            table = BuildColours(palette);
+            ColourTables[palette] = table;
+        }
+
+        return table;
+    }
+
+    private static (ImGuiCol Slot, Vector4 Colour)[] BuildColours(KawaiiPalette p) => new (ImGuiCol, Vector4)[]
+    {
+        (ImGuiCol.Text, p.Plum),
+        (ImGuiCol.TextDisabled, p.Mauve),
+        (ImGuiCol.WindowBg, p.Milk),
+        (ImGuiCol.ChildBg, p.Cream),
+        (ImGuiCol.PopupBg, p.Cream),
+
+        (ImGuiCol.Border, p.Raspberry),
         (ImGuiCol.BorderShadow, Clear),
 
-        (ImGuiCol.FrameBg, Milk),
-        (ImGuiCol.FrameBgHovered, Sherbet),
-        (ImGuiCol.FrameBgActive, Sherbet),
+        (ImGuiCol.FrameBg, p.Milk),
+        (ImGuiCol.FrameBgHovered, p.Sherbet),
+        (ImGuiCol.FrameBgActive, p.Sherbet),
 
-        (ImGuiCol.TitleBg, Bubblegum),
-        (ImGuiCol.TitleBgActive, Bubblegum),
-        (ImGuiCol.TitleBgCollapsed, Bubblegum),
-        (ImGuiCol.MenuBarBg, Milk),
+        (ImGuiCol.TitleBg, p.Bubblegum),
+        (ImGuiCol.TitleBgActive, p.Bubblegum),
+        (ImGuiCol.TitleBgCollapsed, p.Bubblegum),
+        (ImGuiCol.MenuBarBg, p.Milk),
 
-        (ImGuiCol.ScrollbarBg, Sherbet),
-        (ImGuiCol.ScrollbarGrab, Raspberry),
-        (ImGuiCol.ScrollbarGrabHovered, RaspberryDeep),
-        (ImGuiCol.ScrollbarGrabActive, RaspberryDeep),
+        (ImGuiCol.ScrollbarBg, p.Sherbet),
+        (ImGuiCol.ScrollbarGrab, p.Raspberry),
+        (ImGuiCol.ScrollbarGrabHovered, p.RaspberryDeep),
+        (ImGuiCol.ScrollbarGrabActive, p.RaspberryDeep),
 
-        (ImGuiCol.CheckMark, Raspberry),
-        (ImGuiCol.SliderGrab, HeartGrab),
-        (ImGuiCol.SliderGrabActive, HeartGrab),
+        (ImGuiCol.CheckMark, p.Raspberry),
+        (ImGuiCol.SliderGrab, p.HeartGrab),
+        (ImGuiCol.SliderGrabActive, p.HeartGrab),
 
-        (ImGuiCol.Button, Milk),
-        (ImGuiCol.ButtonHovered, Sherbet),
-        (ImGuiCol.ButtonActive, GinghamCross),
+        (ImGuiCol.Button, p.Milk),
+        (ImGuiCol.ButtonHovered, p.Sherbet),
+        (ImGuiCol.ButtonActive, p.GinghamCross),
 
-        (ImGuiCol.Header, GinghamCross),
-        (ImGuiCol.HeaderHovered, Gingham),
-        (ImGuiCol.HeaderActive, Bubblegum),
+        (ImGuiCol.Header, p.GinghamCross),
+        (ImGuiCol.HeaderHovered, p.Gingham),
+        (ImGuiCol.HeaderActive, p.Bubblegum),
 
-        (ImGuiCol.Separator, Lace),
-        (ImGuiCol.SeparatorHovered, Raspberry),
-        (ImGuiCol.SeparatorActive, RaspberryDeep),
-        (ImGuiCol.ResizeGrip, HeartGrab),
-        (ImGuiCol.ResizeGripHovered, Raspberry),
-        (ImGuiCol.ResizeGripActive, RaspberryDeep),
+        (ImGuiCol.Separator, p.Lace),
+        (ImGuiCol.SeparatorHovered, p.Raspberry),
+        (ImGuiCol.SeparatorActive, p.RaspberryDeep),
+        (ImGuiCol.ResizeGrip, p.HeartGrab),
+        (ImGuiCol.ResizeGripHovered, p.Raspberry),
+        (ImGuiCol.ResizeGripActive, p.RaspberryDeep),
 
-        (ImGuiCol.Tab, Sherbet),
-        (ImGuiCol.TabHovered, Gingham),
-        (ImGuiCol.TabActive, GinghamCross),
-        (ImGuiCol.TabUnfocused, Sherbet),
-        (ImGuiCol.TabUnfocusedActive, Gingham),
+        (ImGuiCol.Tab, p.Sherbet),
+        (ImGuiCol.TabHovered, p.Gingham),
+        (ImGuiCol.TabActive, p.GinghamCross),
+        (ImGuiCol.TabUnfocused, p.Sherbet),
+        (ImGuiCol.TabUnfocusedActive, p.Gingham),
 
-        (ImGuiCol.PlotLines, Raspberry),
-        (ImGuiCol.PlotLinesHovered, RaspberryDeep),
-        (ImGuiCol.PlotHistogram, HeartGrab),
-        (ImGuiCol.PlotHistogramHovered, Raspberry),
+        (ImGuiCol.PlotLines, p.Raspberry),
+        (ImGuiCol.PlotLinesHovered, p.RaspberryDeep),
+        (ImGuiCol.PlotHistogram, p.HeartGrab),
+        (ImGuiCol.PlotHistogramHovered, p.Raspberry),
 
-        (ImGuiCol.TableHeaderBg, GinghamCross),
-        (ImGuiCol.TableBorderStrong, Lace),
-        (ImGuiCol.TableBorderLight, Lace),
-        (ImGuiCol.TableRowBg, Cream),
-        (ImGuiCol.TableRowBgAlt, Cream),
+        (ImGuiCol.TableHeaderBg, p.GinghamCross),
+        (ImGuiCol.TableBorderStrong, p.Lace),
+        (ImGuiCol.TableBorderLight, p.Lace),
+        (ImGuiCol.TableRowBg, p.Cream),
+        (ImGuiCol.TableRowBgAlt, p.Cream),
 
-        (ImGuiCol.TextSelectedBg, Gingham with { W = 0.6f }),
-        (ImGuiCol.DragDropTarget, Raspberry),
-        (ImGuiCol.NavHighlight, Raspberry),
-        (ImGuiCol.NavWindowingHighlight, Raspberry with { W = 0.7f }),
-        (ImGuiCol.NavWindowingDimBg, Plum with { W = 0.3f }),
-        (ImGuiCol.ModalWindowDimBg, Plum with { W = 0.4f }),
+        (ImGuiCol.TextSelectedBg, p.Gingham with { W = 0.6f }),
+        (ImGuiCol.DragDropTarget, p.Raspberry),
+        (ImGuiCol.NavHighlight, p.Raspberry),
+        (ImGuiCol.NavWindowingHighlight, p.Raspberry with { W = 0.7f }),
+        (ImGuiCol.NavWindowingDimBg, p.Plum with { W = 0.3f }),
+        (ImGuiCol.ModalWindowDimBg, p.Plum with { W = 0.4f }),
     };
 
     // Factors: not scaled.
@@ -171,15 +182,16 @@ public static class StrawberryMilkTheme
     private static int pushedVars;
 
     /// <summary>
-    /// Pushes the whole style. Call once, around WindowSystem.Draw(), and pair with <see cref="Pop"/>.
+    /// Pushes the whole style in the colours of <paramref name="palette"/>. Call once, around WindowSystem.Draw(), and pair with <see cref="Pop"/>.
     /// Nothing is read from the current ImGui style; every value is a constant of this design.
     /// </summary>
-    public static void Push()
+    public static void Push(KawaiiPalette palette)
     {
         pushedColours = 0;
         pushedVars = 0;
 
-        foreach (var (slot, colour) in Colours)
+        current = palette;
+        foreach (var (slot, colour) in ColoursOf(palette))
         {
             ImGui.PushStyleColor(slot, colour);
             pushedColours++;
@@ -235,7 +247,7 @@ public static class StrawberryMilkTheme
     /// <summary>Names of ImGuiCol slots the table does not cover. Should be empty; log it once at startup.</summary>
     public static string[] UncoveredSlots()
     {
-        var covered = Colours.Select(c => c.Slot).ToHashSet();
+        var covered = ColoursOf(KawaiiPalette.StrawberryMilk).Select(c => c.Slot).ToHashSet();
         return Enum.GetValues<ImGuiCol>()
             .Where(s => !covered.Contains(s) && !s.ToString().Equals("Count", StringComparison.OrdinalIgnoreCase))
             .Select(s => s.ToString())
