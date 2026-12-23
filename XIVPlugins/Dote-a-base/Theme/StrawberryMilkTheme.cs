@@ -147,7 +147,13 @@ public static class StrawberryMilkTheme
         (ImGuiStyleVar.WindowPadding, new Vector2(10f, 9f)),
         (ImGuiStyleVar.FramePadding, new Vector2(9f, 4f)),
         (ImGuiStyleVar.ItemSpacing, new Vector2(7f, 7f)),
-        (ImGuiStyleVar.ItemInnerSpacing, new Vector2(4f, 4f)),
+        // ItemInnerSpacing.X also positions Dalamud's custom title bar buttons (the cogwheel). Dalamud puts the
+        // first one N * (ItemInnerSpacing.X + font size) from the right edge, where N is the number of ImGui's own
+        // title bar buttons (close, plus collapse if the player's style puts it on the right), while ImGui puts
+        // those icons at FramePadding.X + N * font size. So the gap between them is N * ItemInnerSpacing.X -
+        // FramePadding.X: with FramePadding.X = 9, a value of 7 gives 5px for N = 2 and -2px for N = 1.
+        // Raising it widens the gap by N times as much; do not change it without checking the title bar.
+        (ImGuiStyleVar.ItemInnerSpacing, new Vector2(7f, 4f)),
         (ImGuiStyleVar.CellPadding, new Vector2(6f, 3f)),
     };
 
