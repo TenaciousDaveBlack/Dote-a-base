@@ -80,7 +80,7 @@ public sealed class Plugin : IDalamudPlugin
     }
 
     /// <summary>
-    /// Whether a kawaii style scope (Strawberry Milk or Blackberry Milk) is pushed for the current frame. Windows must use this, not the
+    /// Whether a kawaii style scope (one of the kawaii styles) is pushed for the current frame. Windows must use this, not the
     /// setting itself, so a style change mid-frame cannot make a window draw styled widgets without the scope.
     /// </summary>
     internal bool StyleActive { get; private set; }
@@ -189,6 +189,7 @@ public sealed class Plugin : IDalamudPlugin
     {
         UiStyle.StrawberryMilk => KawaiiPalette.StrawberryMilk,
         UiStyle.BlackberryMilk => KawaiiPalette.BlackberryMilk,
+        UiStyle.HotCaramelMilk => KawaiiPalette.HotCaramelMilk,
         _ => null,
     };
 

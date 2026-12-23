@@ -17,6 +17,7 @@ public sealed class SettingsWindow : Window
     {
         (UiStyle.StrawberryMilk, "Strawberry Milk"),
         (UiStyle.BlackberryMilk, "Blackberry Milk"),
+        (UiStyle.HotCaramelMilk, "Hot Caramel Milk"),
         (UiStyle.Default, "Use Dalamud's default (boooring!!)"),
     };
 

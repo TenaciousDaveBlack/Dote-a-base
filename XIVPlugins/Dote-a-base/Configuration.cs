@@ -13,6 +13,9 @@ public enum UiStyle
 
     /// <summary>"Blackberry Milk": the dark variant of Strawberry Milk.</summary>
     BlackberryMilk = 2,
+
+    /// <summary>"Hot Caramel Milk": the warm, medium-toned caramel-and-cocoa style.</summary>
+    HotCaramelMilk = 3,
 }
 
 public class Configuration : IPluginConfiguration

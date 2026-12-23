@@ -179,6 +179,46 @@ public sealed class KawaiiPalette
         Scrim         = Hex("#0E0610"),
     };
 
+    /// <summary>
+    /// "Hot Caramel Milk": the warm caramel-and-cocoa style, medium to dark. Latte and cream grounds, near-black cocoa ink, milk-chocolate
+    /// borders and caramel accents; the symbols on the dark accents are cream. Contrast was checked against
+    /// WCAG AA (4.5:1) for every text pairing the windows draw (and 3:1 or better for badge symbols).
+    /// </summary>
+    public static readonly KawaiiPalette HotCaramelMilk = new()
+    {
+        // Grounds
+        Milk          = Hex("#D6B692"),
+        Cream         = Hex("#E3CBA9"),
+        Sherbet       = Hex("#C09A72"),
+        Gingham       = Hex("#B58D63"),
+        GinghamCross  = Hex("#A87F55"),
+        Bubblegum     = Hex("#C98B48"),
+        // Ink and edges
+        Plum          = Hex("#24130C"),
+        Mauve         = Hex("#4A3022"),
+        Raspberry     = Hex("#5C3019"),
+        RaspberryDeep = Hex("#3F1F0F"),
+        HeartGrab     = Hex("#8F4210"),
+        Lace          = Hex("#A98660"),
+        OnRaspberry   = Hex("#FFF1DE"),
+        // Dote states: badge fill and name text
+        Mutual        = Hex("#4B2C94"),
+        IDoted        = Hex("#0F4A30"),
+        DotedMe       = Hex("#8E1630"),
+        None          = Hex("#4F382C"),
+        Missed        = Hex("#663440"),
+        // Row tints, one per state
+        MutualTint    = Hex("#DACCE6"),
+        IDotedTint    = Hex("#C6DDC3"),
+        DotedMeTint   = Hex("#E9C3BC"),
+        MissedTint    = Hex("#DEC4B8"),
+        // Affiliation
+        Party         = Hex("#0B4F75"),
+        Friend        = Hex("#7F3600"),
+        // Overlays
+        Scrim         = Hex("#1E0E06"),
+    };
+
     private static Vector4 Hex(string hex)
     {
         var v = uint.Parse(hex.AsSpan(1), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
