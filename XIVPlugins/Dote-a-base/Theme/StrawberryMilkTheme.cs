@@ -1,13 +1,15 @@
 using Dalamud.Bindings.ImGui;
+using Dalamud.Interface.Utility;
 using System;
 using System.Globalization;
+using System.Linq;
 using System.Numerics;
 
 namespace DoteTracker.Theme;
 
 /// <summary>
 /// "Strawberry Milk": palette, window style and hand-drawn widgets for Dote-a-base.
-/// Everything is scoped to the plugin window; the user's Dalamud style is left alone.
+/// Pushed as one scope around the plugin's WindowSystem.Draw(); the user's Dalamud style is left alone.
 /// </summary>
 public static class StrawberryMilkTheme
 {
@@ -49,6 +51,8 @@ public static class StrawberryMilkTheme
     // Window style
     // -------------------------------------------------------------------------
 
+    // Every ImGuiCol slot is listed on purpose, including those the plugin does not use yet: a slot left out
+    // would take the player's Dalamud theme the moment a widget using it is added.
     private static readonly (ImGuiCol Slot, Vector4 Colour)[] Colours =
     {
         (ImGuiCol.Text, Plum),
@@ -56,65 +60,179 @@ public static class StrawberryMilkTheme
         (ImGuiCol.WindowBg, Milk),
         (ImGuiCol.ChildBg, Cream),
         (ImGuiCol.PopupBg, Cream),
+
         (ImGuiCol.Border, Raspberry),
         (ImGuiCol.BorderShadow, Clear),
-        (ImGuiCol.TitleBg, Bubblegum),
-        (ImGuiCol.TitleBgActive, Bubblegum),
-        (ImGuiCol.TitleBgCollapsed, Bubblegum),
+
         (ImGuiCol.FrameBg, Milk),
         (ImGuiCol.FrameBgHovered, Sherbet),
         (ImGuiCol.FrameBgActive, Sherbet),
-        (ImGuiCol.CheckMark, Raspberry),
-        (ImGuiCol.SliderGrab, HeartGrab),
-        (ImGuiCol.SliderGrabActive, HeartGrab),
-        (ImGuiCol.Button, Milk),
-        (ImGuiCol.ButtonHovered, Sherbet),
-        (ImGuiCol.ButtonActive, GinghamCross),
-        (ImGuiCol.Header, GinghamCross),
-        (ImGuiCol.HeaderHovered, Gingham),
-        (ImGuiCol.HeaderActive, Bubblegum),
-        (ImGuiCol.Separator, Lace),
-        (ImGuiCol.ResizeGrip, HeartGrab),
-        (ImGuiCol.ResizeGripHovered, Raspberry),
-        (ImGuiCol.ResizeGripActive, RaspberryDeep),
+
+        (ImGuiCol.TitleBg, Bubblegum),
+        (ImGuiCol.TitleBgActive, Bubblegum),
+        (ImGuiCol.TitleBgCollapsed, Bubblegum),
+        (ImGuiCol.MenuBarBg, Milk),
+
         (ImGuiCol.ScrollbarBg, Sherbet),
         (ImGuiCol.ScrollbarGrab, Raspberry),
         (ImGuiCol.ScrollbarGrabHovered, RaspberryDeep),
         (ImGuiCol.ScrollbarGrabActive, RaspberryDeep),
+
+        (ImGuiCol.CheckMark, Raspberry),
+        (ImGuiCol.SliderGrab, HeartGrab),
+        (ImGuiCol.SliderGrabActive, HeartGrab),
+
+        (ImGuiCol.Button, Milk),
+        (ImGuiCol.ButtonHovered, Sherbet),
+        (ImGuiCol.ButtonActive, GinghamCross),
+
+        (ImGuiCol.Header, GinghamCross),
+        (ImGuiCol.HeaderHovered, Gingham),
+        (ImGuiCol.HeaderActive, Bubblegum),
+
+        (ImGuiCol.Separator, Lace),
+        (ImGuiCol.SeparatorHovered, Raspberry),
+        (ImGuiCol.SeparatorActive, RaspberryDeep),
+        (ImGuiCol.ResizeGrip, HeartGrab),
+        (ImGuiCol.ResizeGripHovered, Raspberry),
+        (ImGuiCol.ResizeGripActive, RaspberryDeep),
+
+        (ImGuiCol.Tab, Sherbet),
+        (ImGuiCol.TabHovered, Gingham),
+        (ImGuiCol.TabActive, GinghamCross),
+        (ImGuiCol.TabUnfocused, Sherbet),
+        (ImGuiCol.TabUnfocusedActive, Gingham),
+
+        (ImGuiCol.PlotLines, Raspberry),
+        (ImGuiCol.PlotLinesHovered, RaspberryDeep),
+        (ImGuiCol.PlotHistogram, HeartGrab),
+        (ImGuiCol.PlotHistogramHovered, Raspberry),
+
         (ImGuiCol.TableHeaderBg, GinghamCross),
         (ImGuiCol.TableBorderStrong, Lace),
         (ImGuiCol.TableBorderLight, Lace),
         (ImGuiCol.TableRowBg, Cream),
         (ImGuiCol.TableRowBgAlt, Cream),
+
+        (ImGuiCol.TextSelectedBg, Gingham with { W = 0.6f }),
+        (ImGuiCol.DragDropTarget, Raspberry),
         (ImGuiCol.NavHighlight, Raspberry),
+        (ImGuiCol.NavWindowingHighlight, Raspberry with { W = 0.7f }),
+        (ImGuiCol.NavWindowingDimBg, Plum with { W = 0.3f }),
+        (ImGuiCol.ModalWindowDimBg, Plum with { W = 0.4f }),
     };
 
-    private const int StyleVarCount = 11;
-
-    /// <summary>Call from Window.PreDraw. Pair with <see cref="PopWindowStyle"/>.</summary>
-    public static void PushWindowStyle(float scale)
+    // Factors: not scaled.
+    private static readonly (ImGuiStyleVar Target, float Value)[] UnscaledFloats =
     {
-        foreach (var (slot, colour) in Colours)
-            ImGui.PushStyleColor(slot, colour);
+        (ImGuiStyleVar.Alpha, 1f),
+        (ImGuiStyleVar.DisabledAlpha, 0.6f),
+    };
 
-        ImGui.PushStyleVar(ImGuiStyleVar.WindowRounding, 16f * scale);
-        ImGui.PushStyleVar(ImGuiStyleVar.WindowBorderSize, 3f * scale);
-        ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, new Vector2(10, 9) * scale);
-        ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, new Vector2(9, 4) * scale);
-        ImGui.PushStyleVar(ImGuiStyleVar.FrameRounding, 12f * scale);
-        ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing, new Vector2(7, 7) * scale);
-        ImGui.PushStyleVar(ImGuiStyleVar.CellPadding, new Vector2(6, 3) * scale);
-        ImGui.PushStyleVar(ImGuiStyleVar.PopupRounding, 10f * scale);
-        ImGui.PushStyleVar(ImGuiStyleVar.ScrollbarRounding, 12f * scale);
-        ImGui.PushStyleVar(ImGuiStyleVar.ScrollbarSize, 12f * scale);
-        ImGui.PushStyleVar(ImGuiStyleVar.GrabMinSize, 24f * scale);
+    // Pixels at scale 1: multiplied by ImGuiHelpers.GlobalScale in Push().
+    private static readonly (ImGuiStyleVar Target, float Value)[] Floats =
+    {
+        (ImGuiStyleVar.WindowRounding, 16f),    (ImGuiStyleVar.WindowBorderSize, 3f),
+        (ImGuiStyleVar.ChildRounding, 12f),     (ImGuiStyleVar.ChildBorderSize, 0f),
+        (ImGuiStyleVar.PopupRounding, 10f),     (ImGuiStyleVar.PopupBorderSize, 2f),
+        (ImGuiStyleVar.FrameRounding, 12f),     (ImGuiStyleVar.FrameBorderSize, 0f),
+        (ImGuiStyleVar.ScrollbarRounding, 12f), (ImGuiStyleVar.GrabRounding, 12f),
+        (ImGuiStyleVar.TabRounding, 8f),
+        (ImGuiStyleVar.ScrollbarSize, 12f),     (ImGuiStyleVar.GrabMinSize, 24f),
+        (ImGuiStyleVar.IndentSpacing, 21f),
+    };
+
+    private static readonly (ImGuiStyleVar Target, Vector2 Value)[] Vectors =
+    {
+        (ImGuiStyleVar.WindowPadding, new Vector2(10f, 9f)),
+        (ImGuiStyleVar.FramePadding, new Vector2(9f, 4f)),
+        (ImGuiStyleVar.ItemSpacing, new Vector2(7f, 7f)),
+        (ImGuiStyleVar.ItemInnerSpacing, new Vector2(4f, 4f)),
+        (ImGuiStyleVar.CellPadding, new Vector2(6f, 3f)),
+    };
+
+    // Ratios: not scaled.
+    private static readonly (ImGuiStyleVar Target, Vector2 Value)[] Alignments =
+    {
+        (ImGuiStyleVar.WindowTitleAlign, new Vector2(0f, 0.5f)),
+        (ImGuiStyleVar.ButtonTextAlign, new Vector2(0.5f, 0.5f)),
+        (ImGuiStyleVar.SelectableTextAlign, new Vector2(0f, 0f)),
+    };
+
+    // The counts are the source of truth for Pop(): they are counted while pushing, never hardcoded.
+    private static int pushedColours;
+    private static int pushedVars;
+
+    /// <summary>
+    /// Pushes the whole style. Call once, around WindowSystem.Draw(), and pair with <see cref="Pop"/>.
+    /// Nothing is read from the current ImGui style; every value is a constant of this design.
+    /// </summary>
+    public static void Push()
+    {
+        pushedColours = 0;
+        pushedVars = 0;
+
+        foreach (var (slot, colour) in Colours)
+        {
+            ImGui.PushStyleColor(slot, colour);
+            pushedColours++;
+        }
+
+        // The scale can change at runtime, so it is read on every push and never cached.
+        var scale = ImGuiHelpers.GlobalScale;
+        foreach (var (target, value) in UnscaledFloats)
+        {
+            ImGui.PushStyleVar(target, value);
+            pushedVars++;
+        }
+
+        foreach (var (target, value) in Floats)
+        {
+            ImGui.PushStyleVar(target, value * scale);
+            pushedVars++;
+        }
+
+        foreach (var (target, value) in Vectors)
+        {
+            ImGui.PushStyleVar(target, value * scale);
+            pushedVars++;
+        }
+
+        foreach (var (target, value) in Alignments)
+        {
+            ImGui.PushStyleVar(target, value);
+            pushedVars++;
+        }
     }
 
-    /// <summary>Call from Window.PostDraw.</summary>
-    public static void PopWindowStyle()
+    /// <summary>Pops exactly what <see cref="Push"/> pushed.</summary>
+    public static void Pop()
     {
-        ImGui.PopStyleVar(StyleVarCount);
-        ImGui.PopStyleColor(Colours.Length);
+        if (pushedVars > 0)
+        {
+            ImGui.PopStyleVar(pushedVars);
+        }
+
+        if (pushedColours > 0)
+        {
+            ImGui.PopStyleColor(pushedColours);
+        }
+
+        pushedColours = 0;
+        pushedVars = 0;
+    }
+
+    /// <summary>Current push counts, for log lines when something goes wrong.</summary>
+    public static string Describe() => $"colours pushed: {pushedColours}, vars pushed: {pushedVars}";
+
+    /// <summary>Names of ImGuiCol slots the table does not cover. Should be empty; log it once at startup.</summary>
+    public static string[] UncoveredSlots()
+    {
+        var covered = Colours.Select(c => c.Slot).ToHashSet();
+        return Enum.GetValues<ImGuiCol>()
+            .Where(s => !covered.Contains(s) && !s.ToString().Equals("Count", StringComparison.OrdinalIgnoreCase))
+            .Select(s => s.ToString())
+            .ToArray();
     }
 
     // -------------------------------------------------------------------------
