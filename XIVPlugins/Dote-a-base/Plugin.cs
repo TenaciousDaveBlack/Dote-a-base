@@ -46,6 +46,12 @@ public sealed class Plugin : IDalamudPlugin
     /// <summary>The Strawberry Milk font, or null if it could not be created. Windows push it themselves.</summary>
     internal StrawberryMilkFont? Font { get; }
 
+    /// <summary>
+    /// Whether the Strawberry Milk scope is pushed for the current frame. Windows must use this, not the
+    /// setting itself, so a style change mid-frame cannot make a window draw styled widgets without the scope.
+    /// </summary>
+    internal bool StyleActive { get; private set; }
+
     // -------------------------------------------------------------------------
     // Lifecycle
     // -------------------------------------------------------------------------
@@ -125,6 +131,7 @@ public sealed class Plugin : IDalamudPlugin
     {
         // Read the setting once: the same value decides the push and the pop, even if it changes mid-frame.
         var styled = Configuration.Style == UiStyle.StrawberryMilk;
+        StyleActive = styled;
         if (styled)
         {
             StrawberryMilkTheme.Push();
