@@ -10,6 +10,9 @@ public enum UiStyle
 
     /// <summary>"Strawberry Milk": the plugin's own fixed kawaii style.</summary>
     StrawberryMilk = 1,
+
+    /// <summary>"Blackberry Milk": the dark variant of Strawberry Milk.</summary>
+    BlackberryMilk = 2,
 }
 
 public class Configuration : IPluginConfiguration

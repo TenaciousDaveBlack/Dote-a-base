@@ -94,9 +94,10 @@ public sealed class KawaiiPalette
     /// <summary>Friend name and badge, while they have no dote state.</summary>
     public required Vector4 Friend { get; init; }
 
-    // -------------------------------------------------------------------------
+    // Overlays
 
-    // Window style
+    /// <summary>Colour of the dimming veil behind modal popups and window switching (alpha is set by the theme). Dark in every style.</summary>
+    public required Vector4 Scrim { get; init; }
 
     // -------------------------------------------------------------------------
     // Palettes
@@ -134,8 +135,48 @@ public sealed class KawaiiPalette
         // Affiliation
         Party         = Hex("#00618F"),
         Friend        = Hex("#9A4300"),
-        // -------------------------------------------------------------------------
-        // Window style
+        // Overlays
+        Scrim         = Hex("#4A1F35"),
+    };
+
+    /// <summary>
+    /// "Blackberry Milk": the dark style. Same roles, plum and aubergine grounds with light ink. Accents are
+    /// bright and symbols on them dark (OnRaspberry is dark here), so badges and buttons keep their contrast.
+    /// Text and badge contrast was checked against WCAG AA (4.5:1) for every pairing the windows draw.
+    /// </summary>
+    public static readonly KawaiiPalette BlackberryMilk = new()
+    {
+        // Grounds
+        Milk          = Hex("#2A1424"),
+        Cream         = Hex("#351B2E"),
+        Sherbet       = Hex("#4A2540"),
+        Gingham       = Hex("#5A2D4D"),
+        GinghamCross  = Hex("#6B3659"),
+        Bubblegum     = Hex("#7A2552"),
+        // Ink and edges
+        Plum          = Hex("#FFE9F2"),
+        Mauve         = Hex("#B792A8"),
+        Raspberry     = Hex("#FF6FA6"),
+        RaspberryDeep = Hex("#E4508D"),
+        HeartGrab     = Hex("#FF9CC2"),
+        Lace          = Hex("#7A3E63"),
+        OnRaspberry   = Hex("#2A1424"),
+        // Dote states: badge fill and name text
+        Mutual        = Hex("#B794FF"),
+        IDoted        = Hex("#5FE0A8"),
+        DotedMe       = Hex("#FF7A9C"),
+        None          = Hex("#CDB7C3"),
+        Missed        = Hex("#D79BB4"),
+        // Row tints, one per state
+        MutualTint    = Hex("#35244F"),
+        IDotedTint    = Hex("#1F3A33"),
+        DotedMeTint   = Hex("#4A2037"),
+        MissedTint    = Hex("#3B2733"),
+        // Affiliation
+        Party         = Hex("#6DC8FF"),
+        Friend        = Hex("#FFA85C"),
+        // Overlays
+        Scrim         = Hex("#0E0610"),
     };
 
     private static Vector4 Hex(string hex)

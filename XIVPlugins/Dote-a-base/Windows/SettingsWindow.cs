@@ -16,6 +16,7 @@ public sealed class SettingsWindow : Window
     private static readonly (UiStyle Style, string Label)[] Styles =
     {
         (UiStyle.StrawberryMilk, "Strawberry Milk"),
+        (UiStyle.BlackberryMilk, "Blackberry Milk"),
         (UiStyle.Default, "Use Dalamud's default (boooring!!)"),
     };
 
@@ -75,9 +76,9 @@ public sealed class SettingsWindow : Window
             ImGui.EndCombo();
         }
 
-        // The font belongs to the Strawberry Milk style, so the option is greyed out for the Default style.
+        // The font belongs to the kawaii styles, so the option is greyed out for the Default style.
         var useFont = plugin.Configuration.UseCustomFont;
-        var fontApplies = current == UiStyle.StrawberryMilk;
+        var fontApplies = current != UiStyle.Default;
         if (!fontApplies)
         {
             ImGui.BeginDisabled();

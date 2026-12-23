@@ -80,7 +80,7 @@ public sealed class Plugin : IDalamudPlugin
     }
 
     /// <summary>
-    /// Whether the Strawberry Milk scope is pushed for the current frame. Windows must use this, not the
+    /// Whether a kawaii style scope (Strawberry Milk or Blackberry Milk) is pushed for the current frame. Windows must use this, not the
     /// setting itself, so a style change mid-frame cannot make a window draw styled widgets without the scope.
     /// </summary>
     internal bool StyleActive { get; private set; }
@@ -158,11 +158,12 @@ public sealed class Plugin : IDalamudPlugin
     private void DrawUI()
     {
         // Read the setting once: the same value decides the push and the pop, even if it changes mid-frame.
-        var styled = Configuration.Style == UiStyle.StrawberryMilk;
+        var palette = PaletteFor(Configuration.Style);
+        var styled = palette != null;
         StyleActive = styled;
         if (styled)
         {
-            KawaiiTheme.Push(KawaiiPalette.StrawberryMilk);
+            KawaiiTheme.Push(palette!);
         }
 
         try
@@ -182,6 +183,14 @@ public sealed class Plugin : IDalamudPlugin
             KawaiiTheme.Pop();
         }
     }
+
+    /// <summary>The palette of a kawaii style, or null for the Default style (and for any unknown value).</summary>
+    private static KawaiiPalette? PaletteFor(UiStyle style) => style switch
+    {
+        UiStyle.StrawberryMilk => KawaiiPalette.StrawberryMilk,
+        UiStyle.BlackberryMilk => KawaiiPalette.BlackberryMilk,
+        _ => null,
+    };
 
     internal void ToggleMainUI() => mainWindow.Toggle();
     internal void ToggleConfigUI() => settingsWindow.Toggle();

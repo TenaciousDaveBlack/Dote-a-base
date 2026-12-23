@@ -130,8 +130,8 @@ public static class KawaiiTheme
         (ImGuiCol.DragDropTarget, p.Raspberry),
         (ImGuiCol.NavHighlight, p.Raspberry),
         (ImGuiCol.NavWindowingHighlight, p.Raspberry with { W = 0.7f }),
-        (ImGuiCol.NavWindowingDimBg, p.Plum with { W = 0.3f }),
-        (ImGuiCol.ModalWindowDimBg, p.Plum with { W = 0.4f }),
+        (ImGuiCol.NavWindowingDimBg, p.Scrim with { W = 0.3f }),
+        (ImGuiCol.ModalWindowDimBg, p.Scrim with { W = 0.4f }),
     };
 
     // Factors: not scaled.
