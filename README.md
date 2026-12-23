@@ -5,7 +5,24 @@ At an event in one of the cities? Use the scan range to reduce how many players 
 
 Done all your dotes after arriving somewhere? Use the Reset List button to clear everyone's status so you're ready for the next dote war!
 
+## Styles and settings
+
+Open the settings from the cogwheel in the title bar of the main window, or via the "Open Settings" button of Dote-a-base in Dalamud's Plugin Installer. The settings window lets you pick how the plugin looks:
+
+- **Strawberry Milk** (default): a pink, light kawaii style with cat ears, hearts and a gingham panel.
+- **Blackberry Milk**: the dark plum version of Strawberry Milk.
+- **Hot Caramel Milk**: a warm, medium-to-dark style in caramel and cocoa.
+- **Use Dalamud's default (boooring!!)**: no custom look; the plugin follows whatever theme you have set in Dalamud.
+
+The custom styles are self-contained: they look the same whichever Dalamud theme, UI scale or font size you use, and they only affect Dote-a-base's own windows. The "Use custom font" option switches the rounded font used by these styles on or off (it follows Dalamud's font size setting, drawn slightly larger because its glyphs are small).
+
+## Installation
+
 To download, go into Dalamud > Settings > Experimental > scroll down to "Custom Plugin Repositories" and add an entry for https://raw.githubusercontent.com/TenaciousDaveBlack/Dote-a-base/main/XIVPlugins/repo.json
 You should then be able to find Dote-a-base in available plugins.
+
+## Credits
+
+The rounded font used by the custom styles is [M PLUS Rounded 1c](https://fonts.google.com/specimen/M+PLUS+Rounded+1c), licensed under the SIL Open Font License 1.1 (see `XIVPlugins/Dote-a-base/Assets/OFL.txt`).
 
 AI was used for some initial code, though almost all of this has been removed or heavily altered.

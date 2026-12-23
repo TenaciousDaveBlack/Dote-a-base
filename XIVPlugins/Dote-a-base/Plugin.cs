@@ -6,7 +6,9 @@ using Dalamud.Plugin.Services;
 using DoteTracker.Windows;
 using DoteTracker.Data;
 using DoteTracker.Hooks;
+using DoteTracker.Theme;
 using DoteTracker.Utils;
+using System;
 
 namespace DoteTracker;
 
@@ -35,11 +37,53 @@ public sealed class Plugin : IDalamudPlugin
 
     private readonly WindowSystem windowSystem = new("DoteTracker");
     private readonly MainWindow   mainWindow;
+    private readonly SettingsWindow settingsWindow;
 
     public EmoteReaderHooks EmoteReaderHooks { get; init; }
     public EmoteQueue EmoteQueue { get; init; }
 
     private readonly DtrManager dtrManager;
+
+    private KawaiiFont? font;
+    private bool fontFailed;
+
+    /// <summary>
+    /// The Strawberry Milk font, or null when the "Use custom font" setting is off or the font could not be
+    /// created (the windows then keep Dalamud's font). Created on first use, so nothing is loaded while the
+    /// setting is off. Windows push it themselves.
+    /// </summary>
+    internal KawaiiFont? Font
+    {
+        get
+        {
+            if (!Configuration.UseCustomFont)
+            {
+                return null;
+            }
+
+            if (font == null && !fontFailed)
+            {
+                try
+                {
+                    font = new KawaiiFont();
+                }
+                catch (Exception ex)
+                {
+                    // Not fatal, and not retried every frame.
+                    fontFailed = true;
+                    PluginLog.Warning(ex, "[Dote-a-base] Could not create the Strawberry Milk font.");
+                }
+            }
+
+            return font;
+        }
+    }
+
+    /// <summary>
+    /// Whether a kawaii style scope (one of the kawaii styles) is pushed for the current frame. Windows must use this, not the
+    /// setting itself, so a style change mid-frame cannot make a window draw styled widgets without the scope.
+    /// </summary>
+    internal bool StyleActive { get; private set; }
 
     // -------------------------------------------------------------------------
     // Lifecycle
@@ -53,8 +97,15 @@ public sealed class Plugin : IDalamudPlugin
 
         EmoteReaderHooks = new EmoteReaderHooks();
 
+        var uncovered = KawaiiTheme.UncoveredSlots();
+        if (uncovered.Length > 0)
+            PluginLog.Warning("[Dote-a-base] Strawberry Milk does not cover these ImGui colour slots: {Slots}", string.Join(", ", uncovered));
+
         mainWindow = new MainWindow(this);
         windowSystem.AddWindow(mainWindow);
+
+        settingsWindow = new SettingsWindow(this);
+        windowSystem.AddWindow(settingsWindow);
 
         CommandManager.AddHandler(CommandName, new CommandInfo(OnCommand)
         {
@@ -63,6 +114,7 @@ public sealed class Plugin : IDalamudPlugin
 
         PluginInterface.UiBuilder.Draw       += DrawUI;
         PluginInterface.UiBuilder.OpenMainUi += ToggleMainUI;
+        PluginInterface.UiBuilder.OpenConfigUi += ToggleConfigUI;
 
         if (Configuration.ShowUI)
             mainWindow.IsOpen = true;
@@ -82,9 +134,11 @@ public sealed class Plugin : IDalamudPlugin
 
         PluginInterface.UiBuilder.Draw       -= DrawUI;
         PluginInterface.UiBuilder.OpenMainUi -= ToggleMainUI;
+        PluginInterface.UiBuilder.OpenConfigUi -= ToggleConfigUI;
 
         windowSystem.RemoveAllWindows();
         mainWindow.Dispose();
+        font?.Dispose();
 
         CommandManager.RemoveHandler(CommandName);
         
@@ -101,7 +155,45 @@ public sealed class Plugin : IDalamudPlugin
 
     private void OnCommand(string command, string args) => mainWindow.Toggle();
 
-    private void DrawUI()       => windowSystem.Draw();
+    private void DrawUI()
+    {
+        // Read the setting once: the same value decides the push and the pop, even if it changes mid-frame.
+        var palette = PaletteFor(Configuration.Style);
+        var styled = palette != null;
+        StyleActive = styled;
+        if (styled)
+        {
+            KawaiiTheme.Push(palette!);
+        }
+
+        try
+        {
+            windowSystem.Draw();
+        }
+        catch (Exception ex)
+        {
+            // No Pop on the failure path: after an exception the style stack is in an unknown state,
+            // and popping the expected count could crash the client. Log and let Dalamud deal with it.
+            PluginLog.Error(ex, "[Dote-a-base] Drawing failed ({State}); style scope left as is.", KawaiiTheme.Describe());
+            throw;
+        }
+
+        if (styled)
+        {
+            KawaiiTheme.Pop();
+        }
+    }
+
+    /// <summary>The palette of a kawaii style, or null for the Default style (and for any unknown value).</summary>
+    private static KawaiiPalette? PaletteFor(UiStyle style) => style switch
+    {
+        UiStyle.StrawberryMilk => KawaiiPalette.StrawberryMilk,
+        UiStyle.BlackberryMilk => KawaiiPalette.BlackberryMilk,
+        UiStyle.HotCaramelMilk => KawaiiPalette.HotCaramelMilk,
+        _ => null,
+    };
+
     internal void ToggleMainUI() => mainWindow.Toggle();
+    internal void ToggleConfigUI() => settingsWindow.Toggle();
 
 }

@@ -1,0 +1,113 @@
+using Dalamud.Bindings.ImGui;
+using Dalamud.Interface.Utility;
+using Dalamud.Interface.Windowing;
+using System;
+
+namespace DoteTracker.Windows;
+
+/// <summary>Small settings window. For now it only switches the visual style.</summary>
+public sealed class SettingsWindow : Window
+{
+    private readonly Plugin plugin;
+
+    private IDisposable? pushedFont;
+
+    // Combo entries, in the order of <see cref="UiStyle"/> values as listed here.
+    private static readonly (UiStyle Style, string Label)[] Styles =
+    {
+        (UiStyle.StrawberryMilk, "Strawberry Milk"),
+        (UiStyle.BlackberryMilk, "Blackberry Milk"),
+        (UiStyle.HotCaramelMilk, "Hot Caramel Milk"),
+        (UiStyle.Default, "Use Dalamud's default (boooring!!)"),
+    };
+
+    public SettingsWindow(Plugin plugin)
+        : base("Dote-a-base Settings###DoteTrackerSettings",
+               ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.AlwaysAutoResize)
+    {
+        this.plugin = plugin;
+    }
+
+    // Only the font is handled here (the title bar is measured with it); colours and metrics come from the
+    // single style scope around WindowSystem.Draw().
+    public override void PreDraw()
+    {
+        pushedFont = plugin.StyleActive ? plugin.Font?.Push() : null;
+    }
+
+    public override void PostDraw()
+    {
+        pushedFont?.Dispose();
+        pushedFont = null;
+    }
+
+    public override void Draw()
+    {
+        var current = plugin.Configuration.Style;
+        var currentLabel = "";
+        foreach (var (style, label) in Styles)
+        {
+            if (style == current)
+            {
+                currentLabel = label;
+            }
+        }
+
+        ImGui.AlignTextToFramePadding();
+        ImGui.TextUnformatted("Style");
+        ImGui.SameLine();
+        ImGui.SetNextItemWidth(280 * ImGuiHelpers.GlobalScale);
+        if (ImGui.BeginCombo("##Style", currentLabel))
+        {
+            foreach (var (style, label) in Styles)
+            {
+                var selected = style == current;
+                if (ImGui.Selectable(label, selected))
+                {
+                    plugin.Configuration.Style = style;
+                    plugin.Configuration.Save();
+                }
+
+                if (selected)
+                {
+                    ImGui.SetItemDefaultFocus();
+                }
+            }
+
+            ImGui.EndCombo();
+        }
+
+        // The font belongs to the kawaii styles, so the option is greyed out for the Default style.
+        var useFont = plugin.Configuration.UseCustomFont;
+        var fontApplies = current != UiStyle.Default;
+        if (!fontApplies)
+        {
+            ImGui.BeginDisabled();
+        }
+
+        if (ImGui.Checkbox("Use custom font", ref useFont))
+        {
+            plugin.Configuration.UseCustomFont = useFont;
+            plugin.Configuration.Save();
+        }
+
+        if (!fontApplies)
+        {
+            ImGui.EndDisabled();
+        }
+
+        ImGui.Spacing();
+        var versionText = $"Dote-a-base version {Version}";
+        var spare = ImGui.GetContentRegionAvail().X - ImGui.CalcTextSize(versionText).X;
+        if (spare > 0f)
+        {
+            ImGui.SetCursorPosX(ImGui.GetCursorPosX() + (spare / 2f));
+        }
+
+        ImGui.TextDisabled(versionText);
+    }
+
+    // Read once: it comes from the assembly, which is stamped from <Version> in the project file.
+    private static readonly string Version =
+        typeof(SettingsWindow).Assembly.GetName().Version?.ToString() ?? "unknown";
+}

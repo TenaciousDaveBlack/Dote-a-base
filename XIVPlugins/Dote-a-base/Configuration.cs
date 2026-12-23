@@ -2,11 +2,33 @@ using Dalamud.Configuration;
 
 namespace DoteTracker;
 
+/// <summary>Visual style of the plugin's own windows.</summary>
+public enum UiStyle
+{
+    /// <summary>Whatever style Dalamud (and the player's theme) provides.</summary>
+    Default = 0,
+
+    /// <summary>"Strawberry Milk": the plugin's own fixed kawaii style.</summary>
+    StrawberryMilk = 1,
+
+    /// <summary>"Blackberry Milk": the dark variant of Strawberry Milk.</summary>
+    BlackberryMilk = 2,
+
+    /// <summary>"Hot Caramel Milk": the warm, medium-toned caramel-and-cocoa style.</summary>
+    HotCaramelMilk = 3,
+}
+
 public class Configuration : IPluginConfiguration
 {
     public int Version { get; set; } = 0;
 
+    /// <summary>Visual style of the plugin windows. Defaults to Strawberry Milk, also for existing configs.</summary>
+    public UiStyle Style { get; set; } = UiStyle.StrawberryMilk;
+
     public int LogSize { get; set; } = 100;
+
+    /// <summary>Whether the Strawberry Milk style uses its own rounded font. Has no effect with the Default style.</summary>
+    public bool UseCustomFont { get; set; } = true;
 
     /// <summary>Whether the main window was open when the plugin was last unloaded.</summary>
     public bool ShowUI { get; set; } = false;
