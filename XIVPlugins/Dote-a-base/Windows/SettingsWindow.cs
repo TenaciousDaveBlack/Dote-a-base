@@ -126,6 +126,34 @@ public sealed class SettingsWindow : Window
         }
 
         ImGui.Spacing();
+        ImGui.Separator();
+        ImGui.Spacing();
+
+        // Cleared only while Control is held, so a stray click cannot bring everybody back.
+        var ignoredCount = plugin.DoteState.IgnoredCount;
+        var clearClicked = kawaiiActive
+            ? DoteTracker.Theme.KawaiiTheme.SoftButton("Clear ignorelist", ImGuiHelpers.GlobalScale)
+            : ImGui.Button("Clear ignorelist");
+        if (clearClicked && ImGui.GetIO().KeyCtrl)
+        {
+            plugin.DoteState.ClearIgnored();
+        }
+
+        if (ImGui.IsItemHovered())
+        {
+            ImGui.BeginTooltip();
+            ImGui.TextUnformatted("Hold Control to clear the temporary ignorelist");
+            ImGui.EndTooltip();
+        }
+
+        ImGui.SameLine();
+        ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + (260 * ImGuiHelpers.GlobalScale));
+        ImGui.TextUnformatted(ignoredCount == 0
+            ? "Hold Control in the list to hide a character for the rest of this session."
+            : $"Hold Control in the list to hide a character for the rest of this session. Currently hidden: {ignoredCount}.");
+        ImGui.PopTextWrapPos();
+
+        ImGui.Spacing();
         var versionText = $"Dote-a-base version {Version}";
         var spare = ImGui.GetContentRegionAvail().X - ImGui.CalcTextSize(versionText).X;
         if (spare > 0f)
