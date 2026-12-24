@@ -22,6 +22,17 @@ public sealed class DoteTrackerState
     public readonly Dictionary<string, DoteState> DoteRoster =
         new(StringComparer.OrdinalIgnoreCase);
 
+    // Characters hidden from the list for this session only (never saved).
+    private readonly HashSet<string> ignored = new(StringComparer.OrdinalIgnoreCase);
+
+    public int IgnoredCount => ignored.Count;
+
+    public bool IsIgnored(string normalizedName) => ignored.Contains(normalizedName);
+
+    public void Ignore(string normalizedName) => ignored.Add(normalizedName);
+
+    public void ClearIgnored() => ignored.Clear();
+
     // "You dote on John Doe."
     private static readonly Regex OutgoingRegex =
         new(@"You dote on (?<targetName>[A-Za-z'\-\s]+)\.", RegexOptions.Compiled);

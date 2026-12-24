@@ -85,6 +85,13 @@ public sealed class Plugin : IDalamudPlugin
     /// </summary>
     internal bool StyleActive { get; private set; }
 
+    /// <summary>The current local time. The one place the plugin asks for it, so the season can be tested.</summary>
+#if DEBUG
+    internal static DateTime Now => DebugClock.Now;
+#else
+    internal static DateTime Now => DateTime.Now;
+#endif
+
     // -------------------------------------------------------------------------
     // Lifecycle
     // -------------------------------------------------------------------------
@@ -92,6 +99,12 @@ public sealed class Plugin : IDalamudPlugin
     public Plugin()
     {
         Configuration = PluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
+
+        // Bring the style in line with the date before anything is drawn (see SeasonalStyle).
+        if (SeasonalStyle.Apply(Configuration, Now))
+        {
+            Configuration.Save();
+        }
 
         PluginServices.Initialize(PluginInterface);
 
@@ -153,10 +166,27 @@ public sealed class Plugin : IDalamudPlugin
     // Handlers
     // -------------------------------------------------------------------------
 
-    private void OnCommand(string command, string args) => mainWindow.Toggle();
+    private void OnCommand(string command, string args)
+    {
+#if DEBUG
+        const string debugDate = "debugdate";
+        if (args.TrimStart().StartsWith(debugDate, StringComparison.OrdinalIgnoreCase))
+        {
+            ChatGui.Print(DebugClock.Handle(Configuration, args.TrimStart()[debugDate.Length..]));
+            return;
+        }
+#endif
+        mainWindow.Toggle();
+    }
 
     private void DrawUI()
     {
+        // Cheap, so every frame: this is how the season starts and ends while the game is running.
+        if (SeasonalStyle.Apply(Configuration, Now))
+        {
+            Configuration.Save();
+        }
+
         // Read the setting once: the same value decides the push and the pop, even if it changes mid-frame.
         var palette = PaletteFor(Configuration.Style);
         var styled = palette != null;
@@ -190,6 +220,7 @@ public sealed class Plugin : IDalamudPlugin
         UiStyle.StrawberryMilk => KawaiiPalette.StrawberryMilk,
         UiStyle.BlackberryMilk => KawaiiPalette.BlackberryMilk,
         UiStyle.HotCaramelMilk => KawaiiPalette.HotCaramelMilk,
+        UiStyle.SantasMistletoeMilk => KawaiiPalette.SantasMistletoeMilk,
         _ => null,
     };
 

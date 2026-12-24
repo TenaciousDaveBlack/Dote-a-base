@@ -70,12 +70,57 @@ public sealed class MainWindow : Window
         pushedFont = null;
     }
 
+    // Loading screens and teleports also have no local player, for a moment. During that moment the window
+    // shows its normal layout with an empty list ("Nobody to dote on yet"). Only when the player has been
+    // missing for this long does the waiting screen fade in over it, so short loads do not make it flash.
+    private const double WaitingDelaySeconds = 0.5;
+    private const double WaitingFadeSeconds = 0.3;
+
+    private double? waitingSince;
+    private double lastWaitingFrame;
+
+    /// <summary>How far the waiting screen has faded in (0 to 1); starts the timer on the first frame without a player.</summary>
+    private float WaitingAlpha()
+    {
+        var now = ImGui.GetTime();
+        // A gap in frames (window closed or collapsed meanwhile) means the old start time is stale.
+        if (waitingSince == null || now - lastWaitingFrame > WaitingDelaySeconds)
+        {
+            waitingSince = now;
+        }
+
+        lastWaitingFrame = now;
+        return (float)Math.Clamp((now - waitingSince.Value - WaitingDelaySeconds) / WaitingFadeSeconds, 0.0, 1.0);
+    }
+
     public override void Draw()
     {
         var localPlayer = Plugin.ObjectTable.LocalPlayer;
+        var waitingAlpha = 0f;
         if (localPlayer == null)
         {
-            ImGui.TextUnformatted("Waiting for game world…");
+            if (!Styled)
+            {
+                ImGui.TextUnformatted("Waiting for game world…");
+                return;
+            }
+
+            waitingAlpha = WaitingAlpha();
+        }
+        else
+        {
+            waitingSince = null;
+        }
+
+        // Where the waiting screen goes, taken before anything else moves the cursor.
+        var cardMin = ImGui.GetCursorScreenPos();
+        var cardMax = cardMin + ImGui.GetContentRegionAvail();
+
+        if (waitingAlpha >= 1f)
+        {
+            // Fully faded in: it replaces the layout. The ears belong to the window, so they stay.
+            KawaiiTheme.DrawEars(Scale);
+            KawaiiTheme.DrawWaitingState(cardMin, cardMax, Scale, 1f);
             return;
         }
 
@@ -100,6 +145,12 @@ public sealed class MainWindow : Window
 
         DrawNearbyTable(localPlayer);
         //DrawRosterSection();
+
+        if (waitingAlpha > 0f)
+        {
+            // Fading in: drawn over the layout, which it hides completely at full strength.
+            KawaiiTheme.DrawWaitingState(cardMin, cardMax, Scale, waitingAlpha);
+        }
     }
 
     // -------------------------------------------------------------------------
@@ -243,13 +294,14 @@ public sealed class MainWindow : Window
         ImGui.Spacing();
     }
 
-    private void DrawNearbyTable(IPlayerCharacter localPlayer)
+    private void DrawNearbyTable(IPlayerCharacter? localPlayer)
     {
         var styled = Styled;
         var tableHeight = ImGui.GetContentRegionAvail().Y;
         var tableMin = ImGui.GetCursorScreenPos();
         var tableMax = tableMin + ImGui.GetContentRegionAvail();
         var rowsDrawn = 0;
+        var ctrlHeld = ImGui.GetIO().KeyCtrl;
 
         if (!ImGui.BeginTable("##NearbyPlayers", 3,
                 ImGuiTableFlags.Borders             |
@@ -329,6 +381,10 @@ public sealed class MainWindow : Window
 
         foreach (var player in nearbyPlayersSorted)
         {
+            if (localPlayer == null)
+            {
+                break; // no player yet: nothing can be nearby
+            }
 
             var distance = Vector3.Distance(localPlayer.Position, player.Position);
             if (distance >= plugin.Configuration.ScanDistance) continue;
@@ -337,6 +393,11 @@ public sealed class MainWindow : Window
             if (doteRoster.TryGetValue(normalizedName, out var state))
             {
                 doteRoster.Remove(normalizedName);
+            }
+
+            if (plugin.DoteState.IsIgnored(normalizedName))
+            {
+                continue;
             }
 
             if ((state == DoteState.None && !plugin.Configuration.ShowNone) ||
@@ -437,6 +498,16 @@ public sealed class MainWindow : Window
 
             // Target button — unique ID via GameObjectId
             ImGui.TableSetColumnIndex(2);
+            if (ctrlHeld)
+            {
+                if (RemoveButton($"{player.GameObjectId}", styled) && ImGui.GetIO().KeyCtrl)
+                {
+                    plugin.DoteState.Ignore(normalizedName);
+                }
+
+                continue;
+            }
+
             var targetClicked = styled
                 ? KawaiiTheme.SoftButton($"Target##{player.GameObjectId}", Scale)
                 : ImGui.Button($" Target ##{player.GameObjectId}");
@@ -455,12 +526,18 @@ public sealed class MainWindow : Window
             }
         }
 
-        if (plugin.Configuration.ShowMissed)
+        // No missed rows without a player: during a load the list shows its empty state.
+        if (localPlayer != null && plugin.Configuration.ShowMissed)
         {
             foreach (var remaining in doteRoster)
             {
                 var state = remaining.Value;
                 if ((state != DoteState.TheyDotedMe || !plugin.Configuration.ShowDotedMe))
+                {
+                    continue;
+                }
+
+                if (plugin.DoteState.IsIgnored(remaining.Key))
                 {
                     continue;
                 }
@@ -490,7 +567,17 @@ public sealed class MainWindow : Window
                 ImGui.PopStyleColor();
 
                 ImGui.TableSetColumnIndex(2);
-                ImGui.TextUnformatted(" ");
+                if (ctrlHeld)
+                {
+                    if (RemoveButton($"missed-{remaining.Key}", styled) && ImGui.GetIO().KeyCtrl)
+                    {
+                        plugin.DoteState.Ignore(remaining.Key);
+                    }
+                }
+                else
+                {
+                    ImGui.TextUnformatted(" ");
+                }
             }
         }
 
@@ -500,6 +587,48 @@ public sealed class MainWindow : Window
         }
 
         ImGui.EndTable();
+    }
+
+    /// <summary>"Remove" action shown instead of Target and Dote while Control is held.</summary>
+    private bool RemoveButton(string id, bool styled)
+    {
+        var height = ImGui.GetFrameHeight();
+        var size = new Vector2(height + (20 * Scale), height);
+
+        if (styled)
+        {
+            ImGui.PushStyleVar(ImGuiStyleVar.FrameBorderSize, 1.5f * Scale);
+        }
+
+        var pressed = ImGui.Button($"##remove{id}", size);
+
+        if (styled)
+        {
+            ImGui.PopStyleVar();
+        }
+
+        var hovered = ImGui.IsItemHovered();
+        var min = ImGui.GetItemRectMin();
+        var max = ImGui.GetItemRectMax();
+        var icon = FontAwesomeIcon.EyeSlash.ToIconString();
+        var fontSize = ImGui.GetFontSize();
+        var iconFont = UiBuilder.IconFont;
+        ImGui.PushFont(iconFont);
+        var textSize = ImGui.CalcTextSize(icon);
+        ImGui.PopFont();
+        var pos = new Vector2(
+            min.X + (((max.X - min.X) - textSize.X) * 0.5f),
+            min.Y + (((max.Y - min.Y) - textSize.Y) * 0.5f));
+        ImGui.GetWindowDrawList().AddText(iconFont, fontSize, pos, ImGui.GetColorU32(ImGuiCol.Text), icon);
+
+        if (hovered)
+        {
+            ImGui.BeginTooltip();
+            ImGui.TextUnformatted("Ignore character for now");
+            ImGui.EndTooltip();
+        }
+
+        return pressed;
     }
 
     private static Vector4 StateColor(DoteState state) => state switch

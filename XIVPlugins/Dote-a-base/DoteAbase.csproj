@@ -2,7 +2,7 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
     <TargetFramework>net10.0-windows</TargetFramework>
-    <Version>1.19.0.0</Version>
+    <Version>1.20.0.0</Version>
     <PackageProjectUrl>https://github.com/TenaciousDaveBlack/Dote-a-base</PackageProjectUrl>
     <PackageLicenseExpression>AGPL-3.0-or-later</PackageLicenseExpression>
     <IsPackable>false</IsPackable>
@@ -11,4 +11,48 @@
   <ItemGroup>
     <Content Include="Assets\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+
+  <!--
+    Release build extension: copies the packaged latest.zip to <repo>\XIVPlugins\Zip as <Version>.zip and
+    points AssemblyVersion, TestingAssemblyVersion, LastUpdate and the DownloadLink fields in XIVPlugins\repo.json at it.
+    Release configuration only.
+  -->
+  <UsingTask TaskName="UpdateRepoJson" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Version ParameterType="System.String" Required="true" />
+      <RepoJsonPath ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System" />
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Text" />
+      <Using Namespace="System.Text.RegularExpressions" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        var json = File.ReadAllText(RepoJsonPath);
+
+        json = Regex.Replace(json, "(\"(?:Testing)?AssemblyVersion\"\\s*:\\s*\")[^\"]*(\")", "${1}" + Version + "${2}");
+        json = Regex.Replace(json, "(\"DownloadLink\\w*\"\\s*:\\s*\"[^\"]*/Zip/)[^/\"?]*\\.zip", "${1}" + Version + ".zip");
+        json = Regex.Replace(json, "(\"LastUpdate\"\\s*:\\s*)\\d+", "${1}" + DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+
+        File.WriteAllText(RepoJsonPath, json, new UTF8Encoding(false));
+
+        Log.LogMessage(MessageImportance.High, "repo.json: version, download links and LastUpdate set to " + Version);
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <!-- Must run after the packager target (itself AfterTargets="Build"), which creates latest.zip. -->
+  <Target Name="UpdateRepo" AfterTargets="DefaultDalamudPackagerRelease" Condition="'$(Configuration)' == 'Release'">
+    <PropertyGroup>
+      <PackagerOutputDir>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\$(OutputPath)$(AssemblyName)\'))</PackagerOutputDir>
+      <PluginsDir>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\'))</PluginsDir>
+    </PropertyGroup>
+
+    <Error Condition="!Exists('$(PackagerOutputDir)latest.zip')" Text="latest.zip not found in $(PackagerOutputDir); cannot update the repository files." />
+    <Error Condition="!Exists('$(PluginsDir)repo.json')" Text="repo.json not found in $(PluginsDir)." />
+
+    <Copy SourceFiles="$(PackagerOutputDir)latest.zip" DestinationFiles="$(PluginsDir)Zip\$(Version).zip" OverwriteReadOnlyFiles="true" />
+
+    <UpdateRepoJson Version="$(Version)" RepoJsonPath="$(PluginsDir)repo.json" />
+  </Target>
 </Project>

@@ -12,9 +12,19 @@ public sealed class SettingsWindow : Window
 
     private IDisposable? pushedFont;
 
-    // Combo entries, in the order of <see cref="UiStyle"/> values as listed here.
+    // Combo entries, in display order. The seasonal style is offered only in its season (see SeasonalStyle),
+    // and always while it is the active style, so the combo can name what is selected.
     private static readonly (UiStyle Style, string Label)[] Styles =
     {
+        (UiStyle.StrawberryMilk, "Strawberry Milk"),
+        (UiStyle.BlackberryMilk, "Blackberry Milk"),
+        (UiStyle.HotCaramelMilk, "Hot Caramel Milk"),
+        (UiStyle.Default, "Use Dalamud's default (boooring!!)"),
+    };
+
+    private static readonly (UiStyle Style, string Label)[] StylesInSeason =
+    {
+        (SeasonalStyle.Style, "Santa's Mistletoe Milk"),
         (UiStyle.StrawberryMilk, "Strawberry Milk"),
         (UiStyle.BlackberryMilk, "Blackberry Milk"),
         (UiStyle.HotCaramelMilk, "Hot Caramel Milk"),
@@ -44,8 +54,9 @@ public sealed class SettingsWindow : Window
     public override void Draw()
     {
         var current = plugin.Configuration.Style;
+        var styles = SeasonalStyle.IsSeason(Plugin.Now) || current == SeasonalStyle.Style ? StylesInSeason : Styles;
         var currentLabel = "";
-        foreach (var (style, label) in Styles)
+        foreach (var (style, label) in styles)
         {
             if (style == current)
             {
@@ -59,12 +70,12 @@ public sealed class SettingsWindow : Window
         ImGui.SetNextItemWidth(280 * ImGuiHelpers.GlobalScale);
         if (ImGui.BeginCombo("##Style", currentLabel))
         {
-            foreach (var (style, label) in Styles)
+            foreach (var (style, label) in styles)
             {
                 var selected = style == current;
                 if (ImGui.Selectable(label, selected))
                 {
-                    plugin.Configuration.Style = style;
+                    SeasonalStyle.Select(plugin.Configuration, style);
                     plugin.Configuration.Save();
                 }
 
@@ -79,8 +90,8 @@ public sealed class SettingsWindow : Window
 
         // The font belongs to the kawaii styles, so the option is greyed out for the Default style.
         var useFont = plugin.Configuration.UseCustomFont;
-        var fontApplies = current != UiStyle.Default;
-        if (!fontApplies)
+        var kawaiiActive = current != UiStyle.Default;
+        if (!kawaiiActive)
         {
             ImGui.BeginDisabled();
         }
@@ -91,10 +102,56 @@ public sealed class SettingsWindow : Window
             plugin.Configuration.Save();
         }
 
-        if (!fontApplies)
+        if (!kawaiiActive)
         {
             ImGui.EndDisabled();
         }
+
+        // Likewise for the seasonal switch, which has nothing to do with the Default style.
+        var autoSeasonal = plugin.Configuration.AutoSeasonalStyle;
+        if (!kawaiiActive)
+        {
+            ImGui.BeginDisabled();
+        }
+
+        if (ImGui.Checkbox("Auto-switch to seasonal themes", ref autoSeasonal))
+        {
+            SeasonalStyle.SetAutoSwitch(plugin.Configuration, autoSeasonal);
+            plugin.Configuration.Save();
+        }
+
+        if (!kawaiiActive)
+        {
+            ImGui.EndDisabled();
+        }
+
+        ImGui.Spacing();
+        ImGui.Separator();
+        ImGui.Spacing();
+
+        // Cleared only while Control is held, so a stray click cannot bring everybody back.
+        var ignoredCount = plugin.DoteState.IgnoredCount;
+        var clearClicked = kawaiiActive
+            ? DoteTracker.Theme.KawaiiTheme.SoftButton("Clear ignorelist", ImGuiHelpers.GlobalScale)
+            : ImGui.Button("Clear ignorelist");
+        if (clearClicked && ImGui.GetIO().KeyCtrl)
+        {
+            plugin.DoteState.ClearIgnored();
+        }
+
+        if (ImGui.IsItemHovered())
+        {
+            ImGui.BeginTooltip();
+            ImGui.TextUnformatted("Hold Control to clear the temporary ignorelist");
+            ImGui.EndTooltip();
+        }
+
+        ImGui.SameLine();
+        ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + (260 * ImGuiHelpers.GlobalScale));
+        ImGui.TextUnformatted(ignoredCount == 0
+            ? "Hold Control in the list to hide a character for the rest of this session."
+            : $"Hold Control in the list to hide a character for the rest of this session. Currently hidden: {ignoredCount}.");
+        ImGui.PopTextWrapPos();
 
         ImGui.Spacing();
         var versionText = $"Dote-a-base version {Version}";
@@ -105,6 +162,12 @@ public sealed class SettingsWindow : Window
         }
 
         ImGui.TextDisabled(versionText);
+#if DEBUG
+        if (DebugClock.Active)
+        {
+            ImGui.TextColored(new System.Numerics.Vector4(1f, 0.6f, 0.2f, 1f), $"Debug clock: {DebugClock.Now:yyyy-MM-dd HH:mm:ss}");
+        }
+#endif
     }
 
     // Read once: it comes from the assembly, which is stamped from <Version> in the project file.

@@ -99,6 +99,11 @@ public sealed class KawaiiPalette
     /// <summary>Colour of the dimming veil behind modal popups and window switching (alpha is set by the theme). Dark in every style.</summary>
     public required Vector4 Scrim { get; init; }
 
+    // Decoration
+
+    /// <summary>Whether the main window wears a Santa hat on its top-left corner, in place of the left ear.</summary>
+    public bool SantaHat { get; init; }
+
     // -------------------------------------------------------------------------
     // Palettes
     // -------------------------------------------------------------------------
@@ -217,6 +222,48 @@ public sealed class KawaiiPalette
         Friend        = Hex("#7F3600"),
         // Overlays
         Scrim         = Hex("#1E0E06"),
+    };
+
+    /// <summary>
+    /// "Santa's Mistletoe Milk": the Christmas style, snow-white with holly red, mistletoe green and gold, and a
+    /// Santa hat in place of the left ear. Only offered between 24 and 26 December (see SeasonalStyle). Text and
+    /// badge contrast was checked against WCAG AA (4.5:1) for every pairing the windows draw. The title bar is
+    /// gold, not red or green, because the ink on it is dark pine green in every light style.
+    /// </summary>
+    public static readonly KawaiiPalette SantasMistletoeMilk = new()
+    {
+        SantaHat = true,
+        // Grounds
+        Milk          = Hex("#FBF7F2"),
+        Cream         = Hex("#FFFDF9"),
+        Sherbet       = Hex("#E3F1E6"),
+        Gingham       = Hex("#C7E4CF"),
+        GinghamCross  = Hex("#A8D3B5"),
+        Bubblegum     = Hex("#E8BC4A"),
+        // Ink and edges
+        Plum          = Hex("#14392A"),
+        Mauve         = Hex("#4A6556"),
+        Raspberry     = Hex("#B3202F"),
+        RaspberryDeep = Hex("#8C1523"),
+        HeartGrab     = Hex("#C4820A"),
+        Lace          = Hex("#E5C97A"),
+        OnRaspberry   = Hex("#FFFFFF"),
+        // Dote states: badge fill and name text
+        Mutual        = Hex("#1B6B3F"),
+        IDoted        = Hex("#7D5600"),
+        DotedMe       = Hex("#B3202F"),
+        None          = Hex("#5A5048"),
+        Missed        = Hex("#8A4F55"),
+        // Row tints, one per state
+        MutualTint    = Hex("#DCEFE1"),
+        IDotedTint    = Hex("#F6EBC8"),
+        DotedMeTint   = Hex("#F9DADC"),
+        MissedTint    = Hex("#EFE3E1"),
+        // Affiliation
+        Party         = Hex("#0B5C8A"),
+        Friend        = Hex("#7C3A91"),
+        // Overlays
+        Scrim         = Hex("#14281E"),
     };
 
     private static Vector4 Hex(string hex)

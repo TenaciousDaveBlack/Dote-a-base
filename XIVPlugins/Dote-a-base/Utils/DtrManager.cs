@@ -1,4 +1,4 @@
-﻿using Dalamud.Game.Gui.Dtr;
+using Dalamud.Game.Gui.Dtr;
 using Dalamud.Plugin.Services;
 using Dalamud.Game.Text.SeStringHandling;
 using System;

@@ -280,14 +280,82 @@ public static class KawaiiTheme
     // Decoration
     // -------------------------------------------------------------------------
 
-    /// <summary>Cat ears peeking out from behind the window.</summary>
+    /// <summary>
+    /// Cat ears peeking out from behind the window. Styles with <see cref="KawaiiPalette.SantaHat"/> wear a
+    /// Santa hat on the top-left corner instead of the left ear.
+    /// </summary>
     public static void DrawEars(float scale)
     {
         var dl = ImGui.GetBackgroundDrawList();
         var pos = ImGui.GetWindowPos();
         var width = ImGui.GetWindowWidth();
-        DrawEar(dl, pos + new Vector2(50 * scale, 0), -1, scale);
+        if (current.SantaHat)
+        {
+            DrawSantaHat(ImGui.GetWindowDrawList(), pos + new Vector2(38 * scale, 2 * scale), scale);
+        }
+        else
+        {
+            DrawEar(dl, pos + new Vector2(50 * scale, 0), -1, scale);
+        }
+
         DrawEar(dl, pos + new Vector2(width - (50 * scale), 0), 1, scale);
+    }
+
+    /// <summary>
+    /// A small Santa hat sitting on the window's top edge, leaning to the left, with its fur brim overlapping
+    /// the title bar. <paramref name="at"/> is the centre of the brim. It is drawn with the window's own draw
+    /// list (in front of the title bar, behind other windows) with the clip rectangle opened up, so the part
+    /// above the window is not cut off.
+    /// </summary>
+    private static void DrawSantaHat(ImDrawListPtr dl, Vector2 at, float s)
+    {
+        // The hat is built upright around the brim centre (x right, y down, in pixels at scale 1), then turned
+        // anticlockwise by about 10 degrees and moved to "at".
+        const float tilt = -0.17f;
+        var cos = MathF.Cos(tilt);
+        var sin = MathF.Sin(tilt);
+        Vector2 P(float x, float y) => at + (new Vector2((x * cos) - (y * sin), (x * sin) + (y * cos)) * s);
+
+        var red = Raspberry;
+        var edge = RaspberryDeep;
+        var fur = Cream;
+        var line = 1.6f * s;
+        var steps = CurveSteps(50 * s);
+
+        dl.PushClipRectFullScreen();
+
+        // Body: a cone leaning to the left; its right side bulges outwards.
+        var tip = P(-14, -36);
+        shape.Clear();
+        shape.Add(P(-23, 0));
+        shape.Add(P(23, 0));
+        AddBezier(shape, P(23, 0), P(24, -15), P(10, -31), tip, steps);
+        FillAndOutline(dl, shape, red, edge, line);
+
+        // Pom-pom on the tip.
+        dl.AddCircleFilled(P(-16, -37), 6.5f * s, U32(fur), 28);
+        dl.AddCircle(P(-16, -37), 6.5f * s, U32(edge), 28, line);
+
+        // Fur brim on top of the cone's base: a capsule, 56 wide and 12 high.
+        shape.Clear();
+        const float halfWidth = 28f;
+        const float radius = 6f;
+        const int capSteps = 10;
+        for (var i = 0; i <= capSteps; i++)
+        {
+            var a = (-MathF.PI / 2) + (MathF.PI * i / capSteps);
+            shape.Add(P((halfWidth - radius) + (radius * MathF.Cos(a)), radius * MathF.Sin(a)));
+        }
+
+        for (var i = 0; i <= capSteps; i++)
+        {
+            var a = (MathF.PI / 2) + (MathF.PI * i / capSteps);
+            shape.Add(P(-(halfWidth - radius) + (radius * MathF.Cos(a)), radius * MathF.Sin(a)));
+        }
+
+        FillAndOutline(dl, shape, fur, edge, line);
+
+        dl.PopClipRect();
     }
 
     private static void DrawEar(ImDrawListPtr dl, Vector2 at, float side, float s)
@@ -367,19 +435,7 @@ public static class KawaiiTheme
         var c = new Vector2((min.X + max.X) / 2, ((min.Y + max.Y) / 2) - (24 * scale));
         if (!tight)
         {
-            var w = 82 * scale;
-            Heart(dl, c, w + (6 * scale), Raspberry);
-            Heart(dl, c, w, Bubblegum);
-            var ink = U32(Plum);
-            foreach (var side in new[] { -1f, 1f })
-            {
-                // Closed eyes and blush, as on the plugin icon.
-                dl.PathArcTo(c + new Vector2(side * 15 * scale, -9 * scale), 5.5f * scale, 0.25f, MathF.PI - 0.25f, 10);
-                dl.PathStroke(ink, ImDrawFlags.None, 2.2f * scale);
-                dl.AddCircleFilled(c + new Vector2(side * 24 * scale, 1 * scale), 4.5f * scale, U32(HeartGrab), 16);
-            }
-
-            dl.AddCircle(c + new Vector2(0, 4 * scale), 3.2f * scale, ink, 16, 2 * scale);
+            DrawHeartFace(dl, c, scale);
             Heart(dl, c + new Vector2(50 * scale, -24 * scale), 15 * scale, Raspberry);
             Heart(dl, c + new Vector2(64 * scale, -40 * scale), 9 * scale, HeartGrab);
             Heart(dl, c + new Vector2(-54 * scale, -18 * scale), 10 * scale, HeartGrab);
@@ -392,6 +448,96 @@ public static class KawaiiTheme
 
         void CentredText(string text, float y, Vector4 colour)
             => dl.AddText(new Vector2(MathF.Round(c.X - (ImGui.CalcTextSize(text).X / 2)), MathF.Round(y)), U32(colour), text);
+    }
+
+    /// <summary>
+    /// The big heart with a face, as on the plugin icon: outlined heart, eyes, blush and a small mouth.
+    /// <paramref name="c"/> is the centre of the heart. Asleep (the default) the eyes are closed arcs; when
+    /// <paramref name="awake"/> they are open, unless <paramref name="blinking"/>. <paramref name="alpha"/>
+    /// fades the whole drawing.
+    /// </summary>
+    private static void DrawHeartFace(ImDrawListPtr dl, Vector2 c, float scale, bool awake = false, bool blinking = false, float alpha = 1f)
+    {
+        var w = 82 * scale;
+        Heart(dl, c, w + (6 * scale), With(Raspberry, alpha));
+        Heart(dl, c, w, With(Bubblegum, alpha));
+        var ink = U32(With(Plum, alpha));
+        var blush = U32(With(HeartGrab, alpha));
+        var shine = U32(With(Milk, alpha));
+        var eyesOpen = awake && !blinking;
+        foreach (var side in new[] { -1f, 1f })
+        {
+            if (eyesOpen)
+            {
+                // Open eye with a small highlight; the highlight uses the window ground so it shows in light and dark styles.
+                var eye = c + new Vector2(side * 15 * scale, -6 * scale);
+                dl.AddCircleFilled(eye, 5.2f * scale, ink, 20);
+                dl.AddCircleFilled(eye + new Vector2(-1.7f * scale, -1.9f * scale), 1.8f * scale, shine, 12);
+            }
+            else
+            {
+                // Closed eyes, as on the plugin icon.
+                dl.PathArcTo(c + new Vector2(side * 15 * scale, -9 * scale), 5.5f * scale, 0.25f, MathF.PI - 0.25f, 10);
+                dl.PathStroke(ink, ImDrawFlags.None, 2.2f * scale);
+            }
+
+            dl.AddCircleFilled(c + new Vector2(side * 24 * scale, 1 * scale), 4.5f * scale, blush, 16);
+        }
+
+        dl.AddCircle(c + new Vector2(0, 4 * scale), 3.2f * scale, ink, 16, 2 * scale);
+    }
+
+    /// <summary>
+    /// Screen shown instead of the window content while the player is not in the game world yet: an awake,
+    /// blinking heart, the message with three bouncing dots, and a hint. <paramref name="alpha"/> (0..1) fades
+    /// it in. Fills <paramref name="min"/>..<paramref name="max"/> as a card, like the empty state fills the table.
+    /// </summary>
+    public static void DrawWaitingState(Vector2 min, Vector2 max, float scale, float alpha)
+    {
+        const string line = "Waiting for game world";
+        const string hint = "Log in to a character to start doting";
+        if (alpha <= 0f)
+        {
+            return;
+        }
+
+        var time = (float)ImGui.GetTime();
+        var dl = ImGui.GetWindowDrawList();
+        var rounding = 12 * scale;
+        dl.AddRectFilled(min, max, U32(With(Cream, alpha)), rounding);
+        dl.AddRect(min, max, U32(With(Raspberry, alpha)), rounding, ImDrawFlags.None, 1.5f * scale);
+        dl.PushClipRect(min, max, true);
+
+        var tight = max.Y - min.Y < 130 * scale;
+        var c = new Vector2((min.X + max.X) / 2, ((min.Y + max.Y) / 2) - (24 * scale));
+        if (!tight)
+        {
+            // Blinks for a fraction of a second every 4.5 seconds.
+            DrawHeartFace(dl, c, scale, awake: true, blinking: time % 4.5f > 4.3f, alpha);
+        }
+
+        var lineHeight = ImGui.GetTextLineHeight();
+        var textTop = tight ? ((min.Y + max.Y) / 2) - lineHeight : c.Y + (47 * scale);
+
+        // The message and its three dots are centred together.
+        var dotRadius = 2.2f * scale;
+        var dotStep = 7 * scale;
+        var gap = 5 * scale;
+        var textWidth = ImGui.CalcTextSize(line).X;
+        var dotsWidth = (dotStep * 2) + (dotRadius * 2);
+        var left = c.X - ((textWidth + gap + dotsWidth) / 2);
+        dl.AddText(new Vector2(MathF.Round(left), MathF.Round(textTop)), U32(With(Plum, alpha)), line);
+        for (var i = 0; i < 3; i++)
+        {
+            // Each dot hops once per cycle, a little after the one before it.
+            var hop = MathF.Max(0f, MathF.Sin((time * 3.2f) - (i * 0.55f))) * 4 * scale;
+            var centre = new Vector2(left + textWidth + gap + dotRadius + (i * dotStep), textTop + (lineHeight * 0.78f) - hop);
+            dl.AddCircleFilled(centre, dotRadius, U32(With(Raspberry, alpha)), 12);
+        }
+
+        var hintWidth = ImGui.CalcTextSize(hint).X;
+        dl.AddText(new Vector2(MathF.Round(c.X - (hintWidth / 2)), MathF.Round(textTop + lineHeight + (1 * scale))), U32(With(Mauve, alpha)), hint);
+        dl.PopClipRect();
     }
 
     // -------------------------------------------------------------------------
@@ -484,7 +630,8 @@ public static class KawaiiTheme
         DrawBadge(dl, from + new Vector2(badgeSize / 2, size.Y / 2), badge, colour, on, scale);
         var textPos = from + new Vector2(badgeSize + (4 * scale), (size.Y - ImGui.GetTextLineHeight()) / 2);
         dl.AddText(textPos, U32(on ? colour : Mauve), label);
-        if (hovered || ImGui.IsItemFocused())
+        // Hover only: an item stays "focused" after a click until another area is clicked, which left the line stuck.
+        if (hovered)
         {
             var y = textPos.Y + ImGui.GetTextLineHeight();
             dl.AddLine(new Vector2(textPos.X, y), new Vector2(from.X + size.X, y), U32(on ? colour : Mauve), 1.5f * scale);
@@ -640,9 +787,24 @@ public static class KawaiiTheme
         dl.PathFillConvex(U32(colour));
     }
 
+    /// <summary>Fills a convex polygon (see <see cref="FillConvex"/>) and draws its closed outline.</summary>
+    private static void FillAndOutline(ImDrawListPtr dl, List<Vector2> points, Vector4 fill, Vector4 outline, float thickness)
+    {
+        FillConvex(dl, points, fill);
+        foreach (var point in points)
+        {
+            dl.PathLineTo(point);
+        }
+
+        dl.PathStroke(U32(outline), ImDrawFlags.Closed, thickness);
+    }
+
     private static Vector4 Clear => Vector4.Zero;
 
     private static uint U32(Vector4 colour) => ImGui.GetColorU32(colour);
+
+    /// <summary>The colour with its alpha multiplied by <paramref name="alpha"/>.</summary>
+    private static Vector4 With(Vector4 colour, float alpha) => colour with { W = colour.W * alpha };
 
     private static Vector4 Hex(string hex)
     {
