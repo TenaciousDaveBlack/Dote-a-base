@@ -367,19 +367,7 @@ public static class KawaiiTheme
         var c = new Vector2((min.X + max.X) / 2, ((min.Y + max.Y) / 2) - (24 * scale));
         if (!tight)
         {
-            var w = 82 * scale;
-            Heart(dl, c, w + (6 * scale), Raspberry);
-            Heart(dl, c, w, Bubblegum);
-            var ink = U32(Plum);
-            foreach (var side in new[] { -1f, 1f })
-            {
-                // Closed eyes and blush, as on the plugin icon.
-                dl.PathArcTo(c + new Vector2(side * 15 * scale, -9 * scale), 5.5f * scale, 0.25f, MathF.PI - 0.25f, 10);
-                dl.PathStroke(ink, ImDrawFlags.None, 2.2f * scale);
-                dl.AddCircleFilled(c + new Vector2(side * 24 * scale, 1 * scale), 4.5f * scale, U32(HeartGrab), 16);
-            }
-
-            dl.AddCircle(c + new Vector2(0, 4 * scale), 3.2f * scale, ink, 16, 2 * scale);
+            DrawHeartFace(dl, c, scale);
             Heart(dl, c + new Vector2(50 * scale, -24 * scale), 15 * scale, Raspberry);
             Heart(dl, c + new Vector2(64 * scale, -40 * scale), 9 * scale, HeartGrab);
             Heart(dl, c + new Vector2(-54 * scale, -18 * scale), 10 * scale, HeartGrab);
@@ -392,6 +380,27 @@ public static class KawaiiTheme
 
         void CentredText(string text, float y, Vector4 colour)
             => dl.AddText(new Vector2(MathF.Round(c.X - (ImGui.CalcTextSize(text).X / 2)), MathF.Round(y)), U32(colour), text);
+    }
+
+    /// <summary>
+    /// The big heart with a face, as on the plugin icon: outlined heart, closed eyes, blush and a small mouth.
+    /// <paramref name="c"/> is the centre of the heart.
+    /// </summary>
+    private static void DrawHeartFace(ImDrawListPtr dl, Vector2 c, float scale)
+    {
+        var w = 82 * scale;
+        Heart(dl, c, w + (6 * scale), Raspberry);
+        Heart(dl, c, w, Bubblegum);
+        var ink = U32(Plum);
+        foreach (var side in new[] { -1f, 1f })
+        {
+            // Closed eyes and blush, as on the plugin icon.
+            dl.PathArcTo(c + new Vector2(side * 15 * scale, -9 * scale), 5.5f * scale, 0.25f, MathF.PI - 0.25f, 10);
+            dl.PathStroke(ink, ImDrawFlags.None, 2.2f * scale);
+            dl.AddCircleFilled(c + new Vector2(side * 24 * scale, 1 * scale), 4.5f * scale, U32(HeartGrab), 16);
+        }
+
+        dl.AddCircle(c + new Vector2(0, 4 * scale), 3.2f * scale, ink, 16, 2 * scale);
     }
 
     // -------------------------------------------------------------------------
