@@ -190,6 +190,7 @@ public sealed class Plugin : IDalamudPlugin
         UiStyle.StrawberryMilk => KawaiiPalette.StrawberryMilk,
         UiStyle.BlackberryMilk => KawaiiPalette.BlackberryMilk,
         UiStyle.HotCaramelMilk => KawaiiPalette.HotCaramelMilk,
+        UiStyle.SantasMistletoeMilk => KawaiiPalette.SantasMistletoeMilk,
         _ => null,
     };
 

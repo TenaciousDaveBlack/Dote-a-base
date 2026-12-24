@@ -280,14 +280,82 @@ public static class KawaiiTheme
     // Decoration
     // -------------------------------------------------------------------------
 
-    /// <summary>Cat ears peeking out from behind the window.</summary>
+    /// <summary>
+    /// Cat ears peeking out from behind the window. Styles with <see cref="KawaiiPalette.SantaHat"/> wear a
+    /// Santa hat on the top-left corner instead of the left ear.
+    /// </summary>
     public static void DrawEars(float scale)
     {
         var dl = ImGui.GetBackgroundDrawList();
         var pos = ImGui.GetWindowPos();
         var width = ImGui.GetWindowWidth();
-        DrawEar(dl, pos + new Vector2(50 * scale, 0), -1, scale);
+        if (current.SantaHat)
+        {
+            DrawSantaHat(ImGui.GetWindowDrawList(), pos + new Vector2(38 * scale, 2 * scale), scale);
+        }
+        else
+        {
+            DrawEar(dl, pos + new Vector2(50 * scale, 0), -1, scale);
+        }
+
         DrawEar(dl, pos + new Vector2(width - (50 * scale), 0), 1, scale);
+    }
+
+    /// <summary>
+    /// A small Santa hat sitting on the window's top edge, leaning to the left, with its fur brim overlapping
+    /// the title bar. <paramref name="at"/> is the centre of the brim. It is drawn with the window's own draw
+    /// list (in front of the title bar, behind other windows) with the clip rectangle opened up, so the part
+    /// above the window is not cut off.
+    /// </summary>
+    private static void DrawSantaHat(ImDrawListPtr dl, Vector2 at, float s)
+    {
+        // The hat is built upright around the brim centre (x right, y down, in pixels at scale 1), then turned
+        // anticlockwise by about 10 degrees and moved to "at".
+        const float tilt = -0.17f;
+        var cos = MathF.Cos(tilt);
+        var sin = MathF.Sin(tilt);
+        Vector2 P(float x, float y) => at + (new Vector2((x * cos) - (y * sin), (x * sin) + (y * cos)) * s);
+
+        var red = Raspberry;
+        var edge = RaspberryDeep;
+        var fur = Cream;
+        var line = 1.6f * s;
+        var steps = CurveSteps(50 * s);
+
+        dl.PushClipRectFullScreen();
+
+        // Body: a cone leaning to the left; its right side bulges outwards.
+        var tip = P(-14, -36);
+        shape.Clear();
+        shape.Add(P(-23, 0));
+        shape.Add(P(23, 0));
+        AddBezier(shape, P(23, 0), P(24, -15), P(10, -31), tip, steps);
+        FillAndOutline(dl, shape, red, edge, line);
+
+        // Pom-pom on the tip.
+        dl.AddCircleFilled(P(-16, -37), 6.5f * s, U32(fur), 28);
+        dl.AddCircle(P(-16, -37), 6.5f * s, U32(edge), 28, line);
+
+        // Fur brim on top of the cone's base: a capsule, 56 wide and 12 high.
+        shape.Clear();
+        const float halfWidth = 28f;
+        const float radius = 6f;
+        const int capSteps = 10;
+        for (var i = 0; i <= capSteps; i++)
+        {
+            var a = (-MathF.PI / 2) + (MathF.PI * i / capSteps);
+            shape.Add(P((halfWidth - radius) + (radius * MathF.Cos(a)), radius * MathF.Sin(a)));
+        }
+
+        for (var i = 0; i <= capSteps; i++)
+        {
+            var a = (MathF.PI / 2) + (MathF.PI * i / capSteps);
+            shape.Add(P(-(halfWidth - radius) + (radius * MathF.Cos(a)), radius * MathF.Sin(a)));
+        }
+
+        FillAndOutline(dl, shape, fur, edge, line);
+
+        dl.PopClipRect();
     }
 
     private static void DrawEar(ImDrawListPtr dl, Vector2 at, float side, float s)
@@ -717,6 +785,18 @@ public static class KawaiiTheme
         }
 
         dl.PathFillConvex(U32(colour));
+    }
+
+    /// <summary>Fills a convex polygon (see <see cref="FillConvex"/>) and draws its closed outline.</summary>
+    private static void FillAndOutline(ImDrawListPtr dl, List<Vector2> points, Vector4 fill, Vector4 outline, float thickness)
+    {
+        FillConvex(dl, points, fill);
+        foreach (var point in points)
+        {
+            dl.PathLineTo(point);
+        }
+
+        dl.PathStroke(U32(outline), ImDrawFlags.Closed, thickness);
     }
 
     private static Vector4 Clear => Vector4.Zero;

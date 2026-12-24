@@ -12,9 +12,19 @@ public sealed class SettingsWindow : Window
 
     private IDisposable? pushedFont;
 
-    // Combo entries, in the order of <see cref="UiStyle"/> values as listed here.
+    // Combo entries, in display order. The seasonal style is offered only in its season (see SeasonalStyle),
+    // and always while it is the active style, so the combo can name what is selected.
     private static readonly (UiStyle Style, string Label)[] Styles =
     {
+        (UiStyle.StrawberryMilk, "Strawberry Milk"),
+        (UiStyle.BlackberryMilk, "Blackberry Milk"),
+        (UiStyle.HotCaramelMilk, "Hot Caramel Milk"),
+        (UiStyle.Default, "Use Dalamud's default (boooring!!)"),
+    };
+
+    private static readonly (UiStyle Style, string Label)[] StylesInSeason =
+    {
+        (SeasonalStyle.Style, "Santa's Mistletoe Milk"),
         (UiStyle.StrawberryMilk, "Strawberry Milk"),
         (UiStyle.BlackberryMilk, "Blackberry Milk"),
         (UiStyle.HotCaramelMilk, "Hot Caramel Milk"),
@@ -44,8 +54,9 @@ public sealed class SettingsWindow : Window
     public override void Draw()
     {
         var current = plugin.Configuration.Style;
+        var styles = SeasonalStyle.IsSeason(DateTime.Now) || current == SeasonalStyle.Style ? StylesInSeason : Styles;
         var currentLabel = "";
-        foreach (var (style, label) in Styles)
+        foreach (var (style, label) in styles)
         {
             if (style == current)
             {
@@ -59,12 +70,12 @@ public sealed class SettingsWindow : Window
         ImGui.SetNextItemWidth(280 * ImGuiHelpers.GlobalScale);
         if (ImGui.BeginCombo("##Style", currentLabel))
         {
-            foreach (var (style, label) in Styles)
+            foreach (var (style, label) in styles)
             {
                 var selected = style == current;
                 if (ImGui.Selectable(label, selected))
                 {
-                    plugin.Configuration.Style = style;
+                    SeasonalStyle.Select(plugin.Configuration, style);
                     plugin.Configuration.Save();
                 }
 
