@@ -301,6 +301,7 @@ public sealed class MainWindow : Window
         var tableMin = ImGui.GetCursorScreenPos();
         var tableMax = tableMin + ImGui.GetContentRegionAvail();
         var rowsDrawn = 0;
+        var ctrlHeld = ImGui.GetIO().KeyCtrl;
 
         if (!ImGui.BeginTable("##NearbyPlayers", 3,
                 ImGuiTableFlags.Borders             |
@@ -392,6 +393,11 @@ public sealed class MainWindow : Window
             if (doteRoster.TryGetValue(normalizedName, out var state))
             {
                 doteRoster.Remove(normalizedName);
+            }
+
+            if (plugin.DoteState.IsIgnored(normalizedName))
+            {
+                continue;
             }
 
             if ((state == DoteState.None && !plugin.Configuration.ShowNone) ||
@@ -492,6 +498,16 @@ public sealed class MainWindow : Window
 
             // Target button — unique ID via GameObjectId
             ImGui.TableSetColumnIndex(2);
+            if (ctrlHeld)
+            {
+                if (RemoveButton($"{player.GameObjectId}", styled) && ImGui.GetIO().KeyCtrl)
+                {
+                    plugin.DoteState.Ignore(normalizedName);
+                }
+
+                continue;
+            }
+
             var targetClicked = styled
                 ? KawaiiTheme.SoftButton($"Target##{player.GameObjectId}", Scale)
                 : ImGui.Button($" Target ##{player.GameObjectId}");
@@ -521,6 +537,11 @@ public sealed class MainWindow : Window
                     continue;
                 }
 
+                if (plugin.DoteState.IsIgnored(remaining.Key))
+                {
+                    continue;
+                }
+
                 ImGui.TableNextRow();
                 if (styled)
                 {
@@ -546,7 +567,17 @@ public sealed class MainWindow : Window
                 ImGui.PopStyleColor();
 
                 ImGui.TableSetColumnIndex(2);
-                ImGui.TextUnformatted(" ");
+                if (ctrlHeld)
+                {
+                    if (RemoveButton($"missed-{remaining.Key}", styled) && ImGui.GetIO().KeyCtrl)
+                    {
+                        plugin.DoteState.Ignore(remaining.Key);
+                    }
+                }
+                else
+                {
+                    ImGui.TextUnformatted(" ");
+                }
             }
         }
 
@@ -556,6 +587,48 @@ public sealed class MainWindow : Window
         }
 
         ImGui.EndTable();
+    }
+
+    /// <summary>"Remove" action shown instead of Target and Dote while Control is held.</summary>
+    private bool RemoveButton(string id, bool styled)
+    {
+        var height = ImGui.GetFrameHeight();
+        var size = new Vector2(height + (20 * Scale), height);
+
+        if (styled)
+        {
+            ImGui.PushStyleVar(ImGuiStyleVar.FrameBorderSize, 1.5f * Scale);
+        }
+
+        var pressed = ImGui.Button($"##remove{id}", size);
+
+        if (styled)
+        {
+            ImGui.PopStyleVar();
+        }
+
+        var hovered = ImGui.IsItemHovered();
+        var min = ImGui.GetItemRectMin();
+        var max = ImGui.GetItemRectMax();
+        var icon = FontAwesomeIcon.EyeSlash.ToIconString();
+        var fontSize = ImGui.GetFontSize();
+        var iconFont = UiBuilder.IconFont;
+        ImGui.PushFont(iconFont);
+        var textSize = ImGui.CalcTextSize(icon);
+        ImGui.PopFont();
+        var pos = new Vector2(
+            min.X + (((max.X - min.X) - textSize.X) * 0.5f),
+            min.Y + (((max.Y - min.Y) - textSize.Y) * 0.5f));
+        ImGui.GetWindowDrawList().AddText(iconFont, fontSize, pos, ImGui.GetColorU32(ImGuiCol.Text), icon);
+
+        if (hovered)
+        {
+            ImGui.BeginTooltip();
+            ImGui.TextUnformatted("Ignore character for now");
+            ImGui.EndTooltip();
+        }
+
+        return pressed;
     }
 
     private static Vector4 StateColor(DoteState state) => state switch
