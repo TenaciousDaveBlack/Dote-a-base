@@ -383,24 +383,93 @@ public static class KawaiiTheme
     }
 
     /// <summary>
-    /// The big heart with a face, as on the plugin icon: outlined heart, closed eyes, blush and a small mouth.
-    /// <paramref name="c"/> is the centre of the heart.
+    /// The big heart with a face, as on the plugin icon: outlined heart, eyes, blush and a small mouth.
+    /// <paramref name="c"/> is the centre of the heart. Asleep (the default) the eyes are closed arcs; when
+    /// <paramref name="awake"/> they are open, unless <paramref name="blinking"/>. <paramref name="alpha"/>
+    /// fades the whole drawing.
     /// </summary>
-    private static void DrawHeartFace(ImDrawListPtr dl, Vector2 c, float scale)
+    private static void DrawHeartFace(ImDrawListPtr dl, Vector2 c, float scale, bool awake = false, bool blinking = false, float alpha = 1f)
     {
         var w = 82 * scale;
-        Heart(dl, c, w + (6 * scale), Raspberry);
-        Heart(dl, c, w, Bubblegum);
-        var ink = U32(Plum);
+        Heart(dl, c, w + (6 * scale), With(Raspberry, alpha));
+        Heart(dl, c, w, With(Bubblegum, alpha));
+        var ink = U32(With(Plum, alpha));
+        var blush = U32(With(HeartGrab, alpha));
+        var shine = U32(With(Milk, alpha));
+        var eyesOpen = awake && !blinking;
         foreach (var side in new[] { -1f, 1f })
         {
-            // Closed eyes and blush, as on the plugin icon.
-            dl.PathArcTo(c + new Vector2(side * 15 * scale, -9 * scale), 5.5f * scale, 0.25f, MathF.PI - 0.25f, 10);
-            dl.PathStroke(ink, ImDrawFlags.None, 2.2f * scale);
-            dl.AddCircleFilled(c + new Vector2(side * 24 * scale, 1 * scale), 4.5f * scale, U32(HeartGrab), 16);
+            if (eyesOpen)
+            {
+                // Open eye with a small highlight; the highlight uses the window ground so it shows in light and dark styles.
+                var eye = c + new Vector2(side * 15 * scale, -6 * scale);
+                dl.AddCircleFilled(eye, 5.2f * scale, ink, 20);
+                dl.AddCircleFilled(eye + new Vector2(-1.7f * scale, -1.9f * scale), 1.8f * scale, shine, 12);
+            }
+            else
+            {
+                // Closed eyes, as on the plugin icon.
+                dl.PathArcTo(c + new Vector2(side * 15 * scale, -9 * scale), 5.5f * scale, 0.25f, MathF.PI - 0.25f, 10);
+                dl.PathStroke(ink, ImDrawFlags.None, 2.2f * scale);
+            }
+
+            dl.AddCircleFilled(c + new Vector2(side * 24 * scale, 1 * scale), 4.5f * scale, blush, 16);
         }
 
         dl.AddCircle(c + new Vector2(0, 4 * scale), 3.2f * scale, ink, 16, 2 * scale);
+    }
+
+    /// <summary>
+    /// Screen shown instead of the window content while the player is not in the game world yet: an awake,
+    /// blinking heart, the message with three bouncing dots, and a hint. <paramref name="alpha"/> (0..1) fades
+    /// it in. Fills <paramref name="min"/>..<paramref name="max"/> as a card, like the empty state fills the table.
+    /// </summary>
+    public static void DrawWaitingState(Vector2 min, Vector2 max, float scale, float alpha)
+    {
+        const string line = "Waiting for game world";
+        const string hint = "Log in to a character to start doting";
+        if (alpha <= 0f)
+        {
+            return;
+        }
+
+        var time = (float)ImGui.GetTime();
+        var dl = ImGui.GetWindowDrawList();
+        var rounding = 12 * scale;
+        dl.AddRectFilled(min, max, U32(With(Cream, alpha)), rounding);
+        dl.AddRect(min, max, U32(With(Raspberry, alpha)), rounding, ImDrawFlags.None, 1.5f * scale);
+        dl.PushClipRect(min, max, true);
+
+        var tight = max.Y - min.Y < 130 * scale;
+        var c = new Vector2((min.X + max.X) / 2, ((min.Y + max.Y) / 2) - (24 * scale));
+        if (!tight)
+        {
+            // Blinks for a fraction of a second every 4.5 seconds.
+            DrawHeartFace(dl, c, scale, awake: true, blinking: time % 4.5f > 4.3f, alpha);
+        }
+
+        var lineHeight = ImGui.GetTextLineHeight();
+        var textTop = tight ? ((min.Y + max.Y) / 2) - lineHeight : c.Y + (47 * scale);
+
+        // The message and its three dots are centred together.
+        var dotRadius = 2.2f * scale;
+        var dotStep = 7 * scale;
+        var gap = 5 * scale;
+        var textWidth = ImGui.CalcTextSize(line).X;
+        var dotsWidth = (dotStep * 2) + (dotRadius * 2);
+        var left = c.X - ((textWidth + gap + dotsWidth) / 2);
+        dl.AddText(new Vector2(MathF.Round(left), MathF.Round(textTop)), U32(With(Plum, alpha)), line);
+        for (var i = 0; i < 3; i++)
+        {
+            // Each dot hops once per cycle, a little after the one before it.
+            var hop = MathF.Max(0f, MathF.Sin((time * 3.2f) - (i * 0.55f))) * 4 * scale;
+            var centre = new Vector2(left + textWidth + gap + dotRadius + (i * dotStep), textTop + (lineHeight * 0.78f) - hop);
+            dl.AddCircleFilled(centre, dotRadius, U32(With(Raspberry, alpha)), 12);
+        }
+
+        var hintWidth = ImGui.CalcTextSize(hint).X;
+        dl.AddText(new Vector2(MathF.Round(c.X - (hintWidth / 2)), MathF.Round(textTop + lineHeight + (1 * scale))), U32(With(Mauve, alpha)), hint);
+        dl.PopClipRect();
     }
 
     // -------------------------------------------------------------------------
@@ -652,6 +721,9 @@ public static class KawaiiTheme
     private static Vector4 Clear => Vector4.Zero;
 
     private static uint U32(Vector4 colour) => ImGui.GetColorU32(colour);
+
+    /// <summary>The colour with its alpha multiplied by <paramref name="alpha"/>.</summary>
+    private static Vector4 With(Vector4 colour, float alpha) => colour with { W = colour.W * alpha };
 
     private static Vector4 Hex(string hex)
     {

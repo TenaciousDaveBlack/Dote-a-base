@@ -75,7 +75,16 @@ public sealed class MainWindow : Window
         var localPlayer = Plugin.ObjectTable.LocalPlayer;
         if (localPlayer == null)
         {
-            ImGui.TextUnformatted("Waiting for game world…");
+            if (Styled)
+            {
+                var from = ImGui.GetCursorScreenPos();
+                KawaiiTheme.DrawWaitingState(from, from + ImGui.GetContentRegionAvail(), Scale, 1f);
+            }
+            else
+            {
+                ImGui.TextUnformatted("Waiting for game world…");
+            }
+
             return;
         }
 
