@@ -70,25 +70,18 @@ public sealed class MainWindow : Window
         pushedFont = null;
     }
 
-    // Loading screens and teleports also have no local player, for a moment. The waiting screen only appears
-    // after the player has been missing for this long, and then fades in, so short loads do not make it flash.
+    // Loading screens and teleports also have no local player, for a moment. During that moment the window
+    // shows its normal layout with an empty list ("Nobody to dote on yet"). Only when the player has been
+    // missing for this long does the waiting screen fade in over it, so short loads do not make it flash.
     private const double WaitingDelaySeconds = 0.5;
     private const double WaitingFadeSeconds = 0.3;
 
     private double? waitingSince;
     private double lastWaitingFrame;
 
-    private void DrawWaiting()
+    /// <summary>How far the waiting screen has faded in (0 to 1); starts the timer on the first frame without a player.</summary>
+    private float WaitingAlpha()
     {
-        if (!Styled)
-        {
-            ImGui.TextUnformatted("Waiting for game world…");
-            return;
-        }
-
-        // The ears belong to the window, not to the screen content: they are drawn in every state.
-        KawaiiTheme.DrawEars(Scale);
-
         var now = ImGui.GetTime();
         // A gap in frames (window closed or collapsed meanwhile) means the old start time is stale.
         if (waitingSince == null || now - lastWaitingFrame > WaitingDelaySeconds)
@@ -97,22 +90,39 @@ public sealed class MainWindow : Window
         }
 
         lastWaitingFrame = now;
-
-        var alpha = (float)Math.Clamp((now - waitingSince.Value - WaitingDelaySeconds) / WaitingFadeSeconds, 0.0, 1.0);
-        var from = ImGui.GetCursorScreenPos();
-        KawaiiTheme.DrawWaitingState(from, from + ImGui.GetContentRegionAvail(), Scale, alpha);
+        return (float)Math.Clamp((now - waitingSince.Value - WaitingDelaySeconds) / WaitingFadeSeconds, 0.0, 1.0);
     }
 
     public override void Draw()
     {
         var localPlayer = Plugin.ObjectTable.LocalPlayer;
+        var waitingAlpha = 0f;
         if (localPlayer == null)
         {
-            DrawWaiting();
-            return;
+            if (!Styled)
+            {
+                ImGui.TextUnformatted("Waiting for game world…");
+                return;
+            }
+
+            waitingAlpha = WaitingAlpha();
+        }
+        else
+        {
+            waitingSince = null;
         }
 
-        waitingSince = null;
+        // Where the waiting screen goes, taken before anything else moves the cursor.
+        var cardMin = ImGui.GetCursorScreenPos();
+        var cardMax = cardMin + ImGui.GetContentRegionAvail();
+
+        if (waitingAlpha >= 1f)
+        {
+            // Fully faded in: it replaces the layout. The ears belong to the window, so they stay.
+            KawaiiTheme.DrawEars(Scale);
+            KawaiiTheme.DrawWaitingState(cardMin, cardMax, Scale, 1f);
+            return;
+        }
 
         var tableTop = 0f;
         if (Styled)
@@ -135,6 +145,12 @@ public sealed class MainWindow : Window
 
         DrawNearbyTable(localPlayer);
         //DrawRosterSection();
+
+        if (waitingAlpha > 0f)
+        {
+            // Fading in: drawn over the layout, which it hides completely at full strength.
+            KawaiiTheme.DrawWaitingState(cardMin, cardMax, Scale, waitingAlpha);
+        }
     }
 
     // -------------------------------------------------------------------------
@@ -278,7 +294,7 @@ public sealed class MainWindow : Window
         ImGui.Spacing();
     }
 
-    private void DrawNearbyTable(IPlayerCharacter localPlayer)
+    private void DrawNearbyTable(IPlayerCharacter? localPlayer)
     {
         var styled = Styled;
         var tableHeight = ImGui.GetContentRegionAvail().Y;
@@ -364,6 +380,10 @@ public sealed class MainWindow : Window
 
         foreach (var player in nearbyPlayersSorted)
         {
+            if (localPlayer == null)
+            {
+                break; // no player yet: nothing can be nearby
+            }
 
             var distance = Vector3.Distance(localPlayer.Position, player.Position);
             if (distance >= plugin.Configuration.ScanDistance) continue;
@@ -490,7 +510,8 @@ public sealed class MainWindow : Window
             }
         }
 
-        if (plugin.Configuration.ShowMissed)
+        // No missed rows without a player: during a load the list shows its empty state.
+        if (localPlayer != null && plugin.Configuration.ShowMissed)
         {
             foreach (var remaining in doteRoster)
             {
