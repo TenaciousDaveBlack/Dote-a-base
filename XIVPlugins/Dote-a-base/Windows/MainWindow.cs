@@ -70,23 +70,49 @@ public sealed class MainWindow : Window
         pushedFont = null;
     }
 
+    // Loading screens and teleports also have no local player, for a moment. The waiting screen only appears
+    // after the player has been missing for this long, and then fades in, so short loads do not make it flash.
+    private const double WaitingDelaySeconds = 0.5;
+    private const double WaitingFadeSeconds = 0.3;
+
+    private double? waitingSince;
+    private double lastWaitingFrame;
+
+    private void DrawWaiting()
+    {
+        if (!Styled)
+        {
+            ImGui.TextUnformatted("Waiting for game world…");
+            return;
+        }
+
+        // The ears belong to the window, not to the screen content: they are drawn in every state.
+        KawaiiTheme.DrawEars(Scale);
+
+        var now = ImGui.GetTime();
+        // A gap in frames (window closed or collapsed meanwhile) means the old start time is stale.
+        if (waitingSince == null || now - lastWaitingFrame > WaitingDelaySeconds)
+        {
+            waitingSince = now;
+        }
+
+        lastWaitingFrame = now;
+
+        var alpha = (float)Math.Clamp((now - waitingSince.Value - WaitingDelaySeconds) / WaitingFadeSeconds, 0.0, 1.0);
+        var from = ImGui.GetCursorScreenPos();
+        KawaiiTheme.DrawWaitingState(from, from + ImGui.GetContentRegionAvail(), Scale, alpha);
+    }
+
     public override void Draw()
     {
         var localPlayer = Plugin.ObjectTable.LocalPlayer;
         if (localPlayer == null)
         {
-            if (Styled)
-            {
-                var from = ImGui.GetCursorScreenPos();
-                KawaiiTheme.DrawWaitingState(from, from + ImGui.GetContentRegionAvail(), Scale, 1f);
-            }
-            else
-            {
-                ImGui.TextUnformatted("Waiting for game world…");
-            }
-
+            DrawWaiting();
             return;
         }
+
+        waitingSince = null;
 
         var tableTop = 0f;
         if (Styled)
