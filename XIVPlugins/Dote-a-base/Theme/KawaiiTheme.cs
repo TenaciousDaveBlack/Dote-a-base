@@ -562,7 +562,8 @@ public static class KawaiiTheme
         DrawBadge(dl, from + new Vector2(badgeSize / 2, size.Y / 2), badge, colour, on, scale);
         var textPos = from + new Vector2(badgeSize + (4 * scale), (size.Y - ImGui.GetTextLineHeight()) / 2);
         dl.AddText(textPos, U32(on ? colour : Mauve), label);
-        if (hovered || ImGui.IsItemFocused())
+        // Hover only: an item stays "focused" after a click until another area is clicked, which left the line stuck.
+        if (hovered)
         {
             var y = textPos.Y + ImGui.GetTextLineHeight();
             dl.AddLine(new Vector2(textPos.X, y), new Vector2(from.X + size.X, y), U32(on ? colour : Mauve), 1.5f * scale);
