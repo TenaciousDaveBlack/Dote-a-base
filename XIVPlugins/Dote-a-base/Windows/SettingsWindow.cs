@@ -134,6 +134,12 @@ public sealed class SettingsWindow : Window
         }
 
         ImGui.TextDisabled(versionText);
+#if DEBUG
+        if (DebugClock.Active)
+        {
+            ImGui.TextColored(new System.Numerics.Vector4(1f, 0.6f, 0.2f, 1f), $"Debug clock: {DebugClock.Now:yyyy-MM-dd HH:mm:ss}");
+        }
+#endif
     }
 
     // Read once: it comes from the assembly, which is stamped from <Version> in the project file.

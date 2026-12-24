@@ -86,7 +86,11 @@ public sealed class Plugin : IDalamudPlugin
     internal bool StyleActive { get; private set; }
 
     /// <summary>The current local time. The one place the plugin asks for it, so the season can be tested.</summary>
+#if DEBUG
+    internal static DateTime Now => DebugClock.Now;
+#else
     internal static DateTime Now => DateTime.Now;
+#endif
 
     // -------------------------------------------------------------------------
     // Lifecycle
@@ -162,7 +166,18 @@ public sealed class Plugin : IDalamudPlugin
     // Handlers
     // -------------------------------------------------------------------------
 
-    private void OnCommand(string command, string args) => mainWindow.Toggle();
+    private void OnCommand(string command, string args)
+    {
+#if DEBUG
+        const string debugDate = "debugdate";
+        if (args.TrimStart().StartsWith(debugDate, StringComparison.OrdinalIgnoreCase))
+        {
+            ChatGui.Print(DebugClock.Handle(Configuration, args.TrimStart()[debugDate.Length..]));
+            return;
+        }
+#endif
+        mainWindow.Toggle();
+    }
 
     private void DrawUI()
     {
