@@ -34,4 +34,4 @@ You should then be able to find Dote-a-base in available plugins.
 
 The rounded font used by the custom styles is [M PLUS Rounded 1c](https://fonts.google.com/specimen/M+PLUS+Rounded+1c), licensed under the SIL Open Font License 1.1 (see `XIVPlugins/Dote-a-base/Assets/OFL.txt`).
 
-AI was used for some initial code, though almost all of this has been removed or heavily altered.
+AI was used for some initial code and realization of the additional UI themes, though almost all of this has been removed or heavily altered.
