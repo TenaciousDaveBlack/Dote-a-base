@@ -16,6 +16,12 @@ public enum UiStyle
 
     /// <summary>"Hot Caramel Milk": the warm, medium-toned caramel-and-cocoa style.</summary>
     HotCaramelMilk = 3,
+
+    /// <summary>
+    /// "Santa's Mistletoe Milk": the Christmas style. Only offered, and only active, from 24 December 00:00 until
+    /// 27 December 00:00 (local time), see <see cref="SeasonalStyle"/>. The value must never change: it is saved.
+    /// </summary>
+    SantasMistletoeMilk = 4,
 }
 
 public class Configuration : IPluginConfiguration
@@ -24,6 +30,18 @@ public class Configuration : IPluginConfiguration
 
     /// <summary>Visual style of the plugin windows. Defaults to Strawberry Milk, also for existing configs.</summary>
     public UiStyle Style { get; set; } = UiStyle.StrawberryMilk;
+
+    /// <summary>
+    /// The style that was active before the seasonal (Christmas) style took over, and that comes back when the
+    /// season ends. Never the seasonal style itself.
+    /// </summary>
+    public UiStyle StyleBeforeSeason { get; set; } = UiStyle.StrawberryMilk;
+
+    /// <summary>
+    /// The year in which the seasonal style was last switched on automatically (0 = never). Makes the automatic
+    /// switch happen once per season, so a player who switches away is not switched back.
+    /// </summary>
+    public int SeasonYearHandled { get; set; } = 0;
 
     public int LogSize { get; set; } = 100;
 
