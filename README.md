@@ -5,6 +5,10 @@ At an event in one of the cities? Use the scan range to reduce how many players 
 
 Done all your dotes after arriving somewhere? Use the Reset List button to clear everyone's status so you're ready for the next dote war!
 
+## Hiding characters
+
+Some people you just don't want in the list. Hold **Control** and the Target and Dote buttons are replaced by a crossed-out eye button ("Ignore character for now"). Click it while still holding Control to hide that character from the list. The ignorelist only lasts until the game or plugin is closed and is never saved. To bring everybody back, hold Control and press "Clear ignorelist" in the settings. Note that "Reset List" does not clear the ignorelist, and the status bar counter still counts dotes from hidden characters.
+
 ## Styles and settings
 
 Open the settings from the cogwheel in the title bar of the main window, or via the "Open Settings" button of Dote-a-base in Dalamud's Plugin Installer. The settings window lets you pick how the plugin looks:
