@@ -43,6 +43,12 @@ public class Configuration : IPluginConfiguration
     /// </summary>
     public int SeasonYearHandled { get; set; } = 0;
 
+    /// <summary>
+    /// Whether a seasonal style is switched on automatically when its season starts. Switching back to the
+    /// remembered style when the season ends always happens. Has no effect with the Default style.
+    /// </summary>
+    public bool AutoSeasonalStyle { get; set; } = true;
+
     public int LogSize { get; set; } = 100;
 
     /// <summary>Whether the Strawberry Milk style uses its own rounded font. Has no effect with the Default style.</summary>

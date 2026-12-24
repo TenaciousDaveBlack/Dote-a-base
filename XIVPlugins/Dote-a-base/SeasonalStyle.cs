@@ -29,11 +29,12 @@ internal static class SeasonalStyle
     /// frame is fine, it is cheap), before the style is read. Returns true if the configuration changed and
     /// should be saved.
     /// <list type="bullet">
-    /// <item>In season, once per year: switch to the seasonal style and remember the previous one, unless the
-    /// player uses the plain Dalamud look (<see cref="UiStyle.Default"/>), which is never touched. Later in the
-    /// same season the player's own choices are left alone.</item>
-    /// <item>Out of season, with the seasonal style still active: go back to the remembered style. This also
-    /// covers a plugin that was not running at the end of the season.</item>
+    /// <item>In season, once per year, and only with <see cref="Configuration.AutoSeasonalStyle"/> on: switch to
+    /// the seasonal style and remember the previous one, unless the player uses the plain Dalamud look
+    /// (<see cref="UiStyle.Default"/>), which is never touched. Later in the same season the player's own
+    /// choices are left alone.</item>
+    /// <item>Out of season, with the seasonal style still active: go back to the remembered style, whatever the
+    /// setting says. This also covers a plugin that was not running at the end of the season.</item>
     /// </list>
     /// </summary>
     public static bool Apply(Configuration config, DateTime localNow)
@@ -42,7 +43,8 @@ internal static class SeasonalStyle
 
         if (IsSeason(localNow))
         {
-            if (config.SeasonYearHandled != localNow.Year)
+            // With the setting off nothing is marked either: switching it on later in the season then takes effect.
+            if (config.AutoSeasonalStyle && config.SeasonYearHandled != localNow.Year)
             {
                 config.SeasonYearHandled = localNow.Year;
                 changed = true;
@@ -61,6 +63,20 @@ internal static class SeasonalStyle
         }
 
         return changed;
+    }
+
+    /// <summary>
+    /// Records that the player changed the "Auto-switch to seasonal themes" setting. Switching it on is a request
+    /// to follow the season, so the once-per-season marker is cleared: if it is season now, the next
+    /// <see cref="Apply"/> switches to the seasonal style (unless the player uses the Default style).
+    /// </summary>
+    public static void SetAutoSwitch(Configuration config, bool enabled)
+    {
+        config.AutoSeasonalStyle = enabled;
+        if (enabled)
+        {
+            config.SeasonYearHandled = 0;
+        }
     }
 
     /// <summary>

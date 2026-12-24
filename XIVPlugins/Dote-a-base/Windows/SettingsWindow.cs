@@ -54,7 +54,7 @@ public sealed class SettingsWindow : Window
     public override void Draw()
     {
         var current = plugin.Configuration.Style;
-        var styles = SeasonalStyle.IsSeason(DateTime.Now) || current == SeasonalStyle.Style ? StylesInSeason : Styles;
+        var styles = SeasonalStyle.IsSeason(Plugin.Now) || current == SeasonalStyle.Style ? StylesInSeason : Styles;
         var currentLabel = "";
         foreach (var (style, label) in styles)
         {
@@ -90,8 +90,8 @@ public sealed class SettingsWindow : Window
 
         // The font belongs to the kawaii styles, so the option is greyed out for the Default style.
         var useFont = plugin.Configuration.UseCustomFont;
-        var fontApplies = current != UiStyle.Default;
-        if (!fontApplies)
+        var kawaiiActive = current != UiStyle.Default;
+        if (!kawaiiActive)
         {
             ImGui.BeginDisabled();
         }
@@ -102,7 +102,25 @@ public sealed class SettingsWindow : Window
             plugin.Configuration.Save();
         }
 
-        if (!fontApplies)
+        if (!kawaiiActive)
+        {
+            ImGui.EndDisabled();
+        }
+
+        // Likewise for the seasonal switch, which has nothing to do with the Default style.
+        var autoSeasonal = plugin.Configuration.AutoSeasonalStyle;
+        if (!kawaiiActive)
+        {
+            ImGui.BeginDisabled();
+        }
+
+        if (ImGui.Checkbox("Auto-switch to seasonal themes", ref autoSeasonal))
+        {
+            SeasonalStyle.SetAutoSwitch(plugin.Configuration, autoSeasonal);
+            plugin.Configuration.Save();
+        }
+
+        if (!kawaiiActive)
         {
             ImGui.EndDisabled();
         }

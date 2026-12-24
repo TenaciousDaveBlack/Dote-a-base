@@ -85,6 +85,9 @@ public sealed class Plugin : IDalamudPlugin
     /// </summary>
     internal bool StyleActive { get; private set; }
 
+    /// <summary>The current local time. The one place the plugin asks for it, so the season can be tested.</summary>
+    internal static DateTime Now => DateTime.Now;
+
     // -------------------------------------------------------------------------
     // Lifecycle
     // -------------------------------------------------------------------------
@@ -92,6 +95,12 @@ public sealed class Plugin : IDalamudPlugin
     public Plugin()
     {
         Configuration = PluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
+
+        // Bring the style in line with the date before anything is drawn (see SeasonalStyle).
+        if (SeasonalStyle.Apply(Configuration, Now))
+        {
+            Configuration.Save();
+        }
 
         PluginServices.Initialize(PluginInterface);
 
@@ -157,6 +166,12 @@ public sealed class Plugin : IDalamudPlugin
 
     private void DrawUI()
     {
+        // Cheap, so every frame: this is how the season starts and ends while the game is running.
+        if (SeasonalStyle.Apply(Configuration, Now))
+        {
+            Configuration.Save();
+        }
+
         // Read the setting once: the same value decides the push and the pop, even if it changes mid-frame.
         var palette = PaletteFor(Configuration.Style);
         var styled = palette != null;
