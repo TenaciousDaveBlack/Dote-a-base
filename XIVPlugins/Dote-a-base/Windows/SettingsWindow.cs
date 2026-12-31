@@ -126,6 +126,14 @@ public sealed class SettingsWindow : Window
             ImGui.EndDisabled();
         }
 
+        // Not tied to a style, so never greyed out.
+        var showDtrEntry = plugin.Configuration.ShowDtrEntry;
+        if (ImGui.Checkbox("Show entry in the server info bar", ref showDtrEntry))
+        {
+            plugin.Configuration.ShowDtrEntry = showDtrEntry;
+            plugin.Configuration.Save();
+        }
+
         ImGui.Spacing();
         ImGui.Separator();
         ImGui.Spacing();

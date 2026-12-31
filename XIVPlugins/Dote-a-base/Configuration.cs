@@ -81,5 +81,8 @@ public class Configuration : IPluginConfiguration
     /// <summary>Seconds to wait after each dote of a "Dote all" run, before a small random extra.</summary>
     public float DoteAllDelaySeconds { get; set; } = 2.5f;
 
+    /// <summary>Whether to show the missed dotes entry in the server info (DTR) bar.</summary>
+    public bool ShowDtrEntry { get; set; } = true;
+
     public void Save() => Plugin.PluginInterface.SavePluginConfig(this);
 }

@@ -29,6 +29,8 @@ Open the settings from the cogwheel in the title bar of the main window, or via 
 
 The custom styles are self-contained: they look the same whichever Dalamud theme, UI scale or font size you use, and they only affect Dote-a-base's own windows. The "Use custom font" option switches the rounded font used by these styles on or off (it follows Dalamud's font size setting, drawn slightly larger because its glyphs are small).
 
+The settings window also has "Show entry in the server info bar" (on by default), which shows or hides the missed dotes counter at the top of the screen.
+
 ## Seasonal styles
 
 Santa's Mistletoe Milk switches itself on when its season starts (24 December, 00:00), unless you use Dalamud's default, and switches back to the style you had before when the season ends (27 December, 00:00). You can pick another style during the season and it stays. If you don't want the automatic switch, turn off "Auto-switch to seasonal themes" in the settings; you can still pick a seasonal style by hand while it is available, and the switch back at the end still happens. Turning the option on again during the season switches right away.
