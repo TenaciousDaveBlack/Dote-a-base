@@ -44,6 +44,8 @@ public sealed class Plugin : IDalamudPlugin
 
     private readonly DtrManager dtrManager;
 
+    internal DoteAllRunner DoteAll { get; }
+
     private KawaiiFont? font;
     private bool fontFailed;
 
@@ -114,6 +116,8 @@ public sealed class Plugin : IDalamudPlugin
         if (uncovered.Length > 0)
             PluginLog.Warning("[Dote-a-base] Strawberry Milk does not cover these ImGui colour slots: {Slots}", string.Join(", ", uncovered));
 
+        DoteAll = new DoteAllRunner(Configuration);
+
         mainWindow = new MainWindow(this);
         windowSystem.AddWindow(mainWindow);
 
@@ -154,7 +158,8 @@ public sealed class Plugin : IDalamudPlugin
         font?.Dispose();
 
         CommandManager.RemoveHandler(CommandName);
-        
+
+        DoteAll.Dispose();
         EmoteReaderHooks.Dispose();
 
         PluginLog.Information("[Dote-a-base] Plugin unloaded.");

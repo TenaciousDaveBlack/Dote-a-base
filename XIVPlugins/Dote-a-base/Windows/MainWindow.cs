@@ -7,6 +7,7 @@ using Dalamud.Interface.Windowing;
 using DoteTracker.Theme;
 using DoteTracker.Utils;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 
@@ -132,7 +133,13 @@ public sealed class MainWindow : Window
         }
 
         DrawTopBar();
-        DrawLegend();
+
+        // Built once per frame, so the table and "Dote all" always agree on who is listed. It takes everybody
+        // nearby out of the roster copy; what is left over is the "Missed" rows.
+        var doteRoster = plugin.DoteState.GetRosterSnapshot();
+        var listed = GetListedPlayers(localPlayer, doteRoster);
+
+        DrawFilterRow(listed);
 
         if (Styled)
         {
@@ -143,7 +150,7 @@ public sealed class MainWindow : Window
             ImGui.Separator();
         }
 
-        DrawNearbyTable(localPlayer);
+        DrawNearbyTable(listed, doteRoster, localPlayer != null);
         //DrawRosterSection();
 
         if (waitingAlpha > 0f)
@@ -192,6 +199,72 @@ public sealed class MainWindow : Window
             plugin.Configuration.ScanDistance = dist;
             plugin.Configuration.Save();
         }
+    }
+
+    /// <summary>
+    /// The row under the top bar: the filters, "Dote all" while Control is held, or the stop button during a run.
+    /// </summary>
+    private void DrawFilterRow(IReadOnlyList<ListedPlayer> listed)
+    {
+        var runner = plugin.DoteAll;
+        if (runner.IsRunning)
+        {
+            var left = runner.Remaining > 0 ? $"{runner.Remaining} left" : "finishing";
+            var label = runner.IsStopping ? "Stopping..." : $"Stop doting all ({left})";
+            if (RowButton($"{label}###DoteAllStop", runner.IsStopping))
+            {
+                runner.Stop();
+            }
+        }
+        else if (ImGui.GetIO().KeyCtrl)
+        {
+            if (RowButton("Dote all###DoteAllStart", listed.Count == 0, "Dotes all currently listed players nearby"))
+            {
+                runner.Start(listed.Select(l => l.Player.GameObjectId));
+            }
+        }
+        else
+        {
+            DrawLegend();
+        }
+    }
+
+    /// <summary>A full-width button taking exactly the room of the filter row, so the table does not move.</summary>
+    private bool RowButton(string label, bool disabled, string? tooltip = null)
+    {
+        var width = ImGui.GetContentRegionAvail().X;
+        var height = ImGui.GetFrameHeight();
+
+        if (Styled)
+        {
+            height += 4 * Scale;
+            ImGui.PushStyleVar(ImGuiStyleVar.FrameBorderSize, 1.5f * Scale);
+        }
+        else
+        {
+            ImGui.Spacing();
+        }
+
+        ImGui.BeginDisabled(disabled);
+        var pressed = ImGui.Button(label, new Vector2(width, height));
+        ImGui.EndDisabled();
+
+        // Asked right after the button, before any spacing becomes the last item. Also shown while greyed out.
+        if (tooltip != null && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+        {
+            ImGui.SetTooltip(tooltip);
+        }
+
+        if (Styled)
+        {
+            ImGui.PopStyleVar();
+        }
+        else
+        {
+            ImGui.Spacing();
+        }
+
+        return pressed;
     }
 
     private void DrawLegend()
@@ -294,7 +367,63 @@ public sealed class MainWindow : Window
         ImGui.Spacing();
     }
 
-    private void DrawNearbyTable(IPlayerCharacter? localPlayer)
+    private readonly record struct ListedPlayer(IPlayerCharacter Player, string NormalizedName, DoteState State);
+
+    /// <summary>
+    /// The characters the table shows, in its order: within scan range, not ignored and passing the filters.
+    /// Every name in range is removed from <paramref name="doteRoster"/>, shown or not.
+    /// </summary>
+    private List<ListedPlayer> GetListedPlayers(IPlayerCharacter? localPlayer, IDictionary<string, DoteState> doteRoster)
+    {
+        var listed = new List<ListedPlayer>();
+        if (localPlayer == null)
+        {
+            return listed; // no player yet: nothing can be nearby
+        }
+
+        var nearbyPlayers = PlayerManager.GetNearbyPlayers();
+        var nearbyPlayersSorted = plugin.Configuration.SortByAffiliation
+            ? nearbyPlayers.OrderBy(p =>
+                {
+                    int arbitrarySorter = 9;
+                    if (PlayerManager.IsPartyMember(p)) arbitrarySorter = 0;
+                    else if (PlayerManager.IsFriend(p)) arbitrarySorter = 1;
+                    return $"{arbitrarySorter}-{p.Name.TextValue}";
+                }) // Sort players by Party, Friend, and Name
+            : nearbyPlayers.OrderBy(p => p.Name.TextValue); // Sort players by name
+
+        foreach (var player in nearbyPlayersSorted)
+        {
+            var distance = Vector3.Distance(localPlayer.Position, player.Position);
+            if (distance >= plugin.Configuration.ScanDistance) continue;
+
+            var normalizedName = DoteTrackerState.NormalizeName(player.Name.TextValue);
+            if (doteRoster.TryGetValue(normalizedName, out var state))
+            {
+                doteRoster.Remove(normalizedName);
+            }
+
+            if (plugin.DoteState.IsIgnored(normalizedName))
+            {
+                continue;
+            }
+
+            if ((state == DoteState.None && !plugin.Configuration.ShowNone) ||
+                (state == DoteState.Mutual && !plugin.Configuration.ShowMutual) ||
+                (state == DoteState.DotedThem && !plugin.Configuration.ShowDotedThem) ||
+                (state == DoteState.TheyDotedMe && !plugin.Configuration.ShowDotedMe))
+            {
+                continue;
+            }
+
+            listed.Add(new ListedPlayer(player, normalizedName, state));
+        }
+
+        return listed;
+    }
+
+    private void DrawNearbyTable(IReadOnlyList<ListedPlayer> listed, IDictionary<string, DoteState> doteRoster,
+        bool hasPlayer)
     {
         var styled = Styled;
         var tableHeight = ImGui.GetContentRegionAvail().Y;
@@ -367,47 +496,8 @@ public sealed class MainWindow : Window
             iconFriend = null;
         }
 
-        var nearbyPlayers = PlayerManager.GetNearbyPlayers();
-        var nearbyPlayersSorted = plugin.Configuration.SortByAffiliation
-            ? nearbyPlayers.OrderBy(p =>
-                {
-                    int arbitrarySorter = 9;
-                    if (PlayerManager.IsPartyMember(p)) arbitrarySorter = 0;
-                    else if (PlayerManager.IsFriend(p)) arbitrarySorter = 1;
-                    return $"{arbitrarySorter}-{p.Name.TextValue}";
-                }) // Sort players by Party, Friend, and Name
-            : nearbyPlayers.OrderBy(p => p.Name.TextValue); // Sort players by name
-        var doteRoster = plugin.DoteState.GetRosterSnapshot();
-
-        foreach (var player in nearbyPlayersSorted)
+        foreach (var (player, normalizedName, state) in listed)
         {
-            if (localPlayer == null)
-            {
-                break; // no player yet: nothing can be nearby
-            }
-
-            var distance = Vector3.Distance(localPlayer.Position, player.Position);
-            if (distance >= plugin.Configuration.ScanDistance) continue;
-
-            var normalizedName = DoteTrackerState.NormalizeName(player.Name.TextValue);
-            if (doteRoster.TryGetValue(normalizedName, out var state))
-            {
-                doteRoster.Remove(normalizedName);
-            }
-
-            if (plugin.DoteState.IsIgnored(normalizedName))
-            {
-                continue;
-            }
-
-            if ((state == DoteState.None && !plugin.Configuration.ShowNone) ||
-                (state == DoteState.Mutual && !plugin.Configuration.ShowMutual) ||
-                (state == DoteState.DotedThem && !plugin.Configuration.ShowDotedThem) ||
-                (state == DoteState.TheyDotedMe && !plugin.Configuration.ShowDotedMe))
-            {
-                continue;
-            }
-
             ImGui.TableNextRow();
             if (styled)
             {
@@ -527,7 +617,7 @@ public sealed class MainWindow : Window
         }
 
         // No missed rows without a player: during a load the list shows its empty state.
-        if (localPlayer != null && plugin.Configuration.ShowMissed)
+        if (hasPlayer && plugin.Configuration.ShowMissed)
         {
             foreach (var remaining in doteRoster)
             {

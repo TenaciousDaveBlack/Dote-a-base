@@ -45,7 +45,7 @@ namespace DoteTracker.Utils
 
         private void OnFrameworkUpdate(IFramework framework)
         {
-            if (PluginServices.ClientState.IsPvP)
+            if (!this.plugin.Configuration.ShowDtrEntry || PluginServices.ClientState.IsPvP)
             {
                 this.dtrBarEntry.Shown = false;
                 return;
