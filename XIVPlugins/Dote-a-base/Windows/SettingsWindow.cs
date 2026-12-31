@@ -1,6 +1,7 @@
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Windowing;
+using DoteTracker.Utils;
 using System;
 
 namespace DoteTracker.Windows;
@@ -129,6 +130,12 @@ public sealed class SettingsWindow : Window
         ImGui.Separator();
         ImGui.Spacing();
 
+        DrawDoteAllDelay(kawaiiActive);
+
+        ImGui.Spacing();
+        ImGui.Separator();
+        ImGui.Spacing();
+
         // Cleared only while Control is held, so a stray click cannot bring everybody back.
         var ignoredCount = plugin.DoteState.IgnoredCount;
         var clearClicked = kawaiiActive
@@ -168,6 +175,45 @@ public sealed class SettingsWindow : Window
             ImGui.TextColored(new System.Numerics.Vector4(1f, 0.6f, 0.2f, 1f), $"Debug clock: {DebugClock.Now:yyyy-MM-dd HH:mm:ss}");
         }
 #endif
+    }
+
+    private void DrawDoteAllDelay(bool kawaiiActive)
+    {
+        const float min = DoteAllRunner.MinDelaySeconds;
+        const float max = DoteAllRunner.MaxDelaySeconds;
+        var delay = Math.Clamp(plugin.Configuration.DoteAllDelaySeconds, min, max);
+
+        ImGui.TextUnformatted("Delay between individual dotes while doting all:");
+
+        var width = ImGui.GetContentRegionAvail().X;
+        bool changed;
+        if (kawaiiActive)
+        {
+            changed = DoteTracker.Theme.KawaiiTheme.HeartSlider("##DoteAllDelay", ref delay, min, max, "%.1f s", width,
+                ImGuiHelpers.GlobalScale);
+        }
+        else
+        {
+            ImGui.SetNextItemWidth(width);
+            changed = ImGui.SliderFloat("##DoteAllDelay", ref delay, min, max, "%.1f s");
+        }
+
+        if (changed)
+        {
+            // Clamped because a value typed in with Control+click may be out of range.
+            plugin.Configuration.DoteAllDelaySeconds = Math.Clamp(delay, min, max);
+        }
+
+        // Saved on release, not on every frame of a drag.
+        if (ImGui.IsItemDeactivatedAfterEdit())
+        {
+            plugin.Configuration.Save();
+        }
+
+        // Wrapped at the slider's width, so that the text does not widen the auto-sized window.
+        ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + width);
+        ImGui.TextUnformatted("Hold Control to unhide the 'Dote all' button. Doting all can be stopped at any time.");
+        ImGui.PopTextWrapPos();
     }
 
     // Read once: it comes from the assembly, which is stamped from <Version> in the project file.

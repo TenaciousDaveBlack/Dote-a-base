@@ -9,6 +9,14 @@ Done all your dotes after arriving somewhere? Use the Reset List button to clear
 
 Some people you just don't want in the list. Hold **Control** and the Target and Dote buttons are replaced by a crossed-out eye button ("Ignore character for now"). Click it while still holding Control to hide that character from the list. The ignorelist only lasts until the game or plugin is closed and is never saved. To bring everybody back, hold Control and press "Clear ignorelist" in the settings. Note that "Reset List" does not clear the ignorelist, and the status bar counter still counts dotes from hidden characters.
 
+## Dote all
+
+Hold **Control** and the filters are replaced by a **Dote all** button. It dotes everyone currently listed (within the scan range, passing the filters and not ignored), one after the other in the order shown. People shown as "I Doted" or "Mutual" are doted again, so hide those with the filters if you want to skip them. "Missed" entries are left out, as there is nobody there to dote.
+
+The list is taken when you press the button, so later changes to the list, filters or range don't affect the run. Someone who has left, or who is no longer your target when it is their turn to be doted, is skipped. While the run is going, **Stop doting all** takes the place of the filters. Your previous target is restored after the last delay.
+
+The delay between dotes can be set from 1 to 10 seconds in the settings (default 2.5), and a random extra of up to 250 ms is added each time. Dote all doesn't start in combat, duties, PvP, cutscenes or while changing areas, or if you haven't unlocked /dote, and a run is cancelled if one of these comes up.
+
 ## Styles and settings
 
 Open the settings from the cogwheel in the title bar of the main window, or via the "Open Settings" button of Dote-a-base in Dalamud's Plugin Installer. The settings window lets you pick how the plugin looks:
